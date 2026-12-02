@@ -130,3 +130,70 @@ footer {
     font-size: 25px;
   }
 }
+
+/* PINVERSO ADMIN */
+
+.admin-page {
+  background: #f8f3fa;
+}
+
+.admin-container {
+  width: 100%;
+  max-width: 850px;
+  margin: 25px auto;
+  padding: 15px;
+}
+
+.admin-card {
+  background: white;
+  padding: 24px;
+  margin-bottom: 22px;
+  border-radius: 18px;
+  box-shadow: 0 4px 15px rgba(80,40,100,0.08);
+}
+
+.admin-card h2 {
+  color: #8054a8;
+}
+
+.admin-card label {
+  display: block;
+  text-align: left;
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+.admin-card input,
+.admin-card textarea {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  margin-top: 7px;
+  border: 1px solid #ddd0e8;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.admin-card textarea {
+  min-height: 90px;
+}
+
+.admin-card button {
+  border: none;
+  cursor: pointer;
+}
+
+.admin-card form .button {
+  width: 100%;
+  margin: 20px 0 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#admin-products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
