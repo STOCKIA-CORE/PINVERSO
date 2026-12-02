@@ -375,6 +375,33 @@ async function cambiarVisibilidad(producto) {
   await cargarProductos();
 }
 
+/* ELIMINAR PRODUCTO */
+
+async function eliminarProducto(producto) {
+  if (!(await verificarSesion())) return;
+
+  const confirmar = confirm(
+    '¿Eliminar "' + producto.nombre +
+    '" definitivamente? Esta acción no se puede deshacer.'
+  );
+
+  if (!confirmar) return;
+
+  const { error } = await db
+    .from("productos")
+    .delete()
+    .eq("id", producto.id);
+
+  if (error) {
+    alert("No se pudo eliminar el producto: " + error.message);
+    return;
+  }
+
+  alert("Producto eliminado correctamente.");
+
+  await cargarProductos();
+}
+
 // CONTROL DE SESIÓN
 
 db.auth.onAuthStateChange((event) => {
