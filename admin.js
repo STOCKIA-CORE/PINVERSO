@@ -8,6 +8,7 @@ const db = window.supabase.createClient(
 );
 
 const ADMIN_UID = "de8fb451-9ac5-4f99-95f5-b914585a222a";
+const BUCKET = "product-images";
 
 const loginPanel = document.getElementById("login-panel");
 const adminPanel = document.getElementById("admin-panel");
@@ -16,6 +17,67 @@ const productMessage = document.getElementById("product-message");
 
 function mensaje(elemento, texto) {
   elemento.textContent = texto;
+}
+
+function crearNombreArchivo(archivo) {
+  const extension = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp"
+  }[archivo.type];
+
+  const id = crypto.randomUUID
+    ? crypto.randomUUID()
+    : Date.now() + "-" + Math.random().toString(36).slice(2);
+
+  return id + "." + extension;
+}
+
+async function subirFotografia(archivo) {
+  const tiposPermitidos = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!tiposPermitidos.includes(archivo.type) ||
+      archivo.size > 5 * 1024 * 1024) {
+    throw new Error("Usa JPG, PNG o WEBP de máximo 5 MB.");
+  }
+
+  const nombreArchivo = crearNombreArchivo(archivo);
+
+  const { error } = await db.storage
+    .from(BUCKET)
+    .upload(nombreArchivo, archivo, {
+      contentType: archivo.type,
+      upsert: false
+    });
+
+  if (error) throw error;
+
+  const { data } = db.storage
+    .from(BUCKET)
+    .getPublicUrl(nombreArchivo);
+
+  return data.publicUrl;
+}
+
+async function verificarSesion() {
+  const { data: { user } } = await db.auth.getUser();
+
+  if (!user || user.id !== ADMIN_UID) {
+    mensaje(productMessage, "Tu sesión no está autorizada.");
+    return false;
+  }
+
+  const { data, error } = await db
+    .from("administradores")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  return !error && !!data;
 }
 
 async function verificarAdministrador() {
@@ -49,6 +111,8 @@ async function verificarAdministrador() {
   return true;
 }
 
+// INICIAR SESIÓN
+
 document.getElementById("login-form")
 .addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -75,6 +139,8 @@ document.getElementById("login-form")
   }
 });
 
+// CERRAR SESIÓN
+
 document.getElementById("logout-button")
 .addEventListener("click", async () => {
   await db.auth.signOut();
@@ -82,6 +148,8 @@ document.getElementById("logout-button")
   adminPanel.hidden = true;
   mensaje(loginMessage, "Sesión cerrada.");
 });
+
+// AGREGAR PRODUCTO Y FOTOGRAFÍA
 
 document.getElementById("product-form")
 .addEventListener("submit", async (event) => {
@@ -106,82 +174,39 @@ document.getElementById("product-form")
 
   let imagen_url = "";
 
-  if (archivo) {
-    const tiposPermitidos = [
-      "image/jpeg",
-      "image/png",
-      "image/webp"
-    ];
-
-    if (!tiposPermitidos.includes(archivo.type) ||
-        archivo.size > 5 * 1024 * 1024) {
-      mensaje(productMessage, "Imagen no válida. Usa JPG, PNG o WEBP de máximo 5 MB.");
-      return;
+  try {
+    if (archivo) {
+      imagen_url = await subirFotografia(archivo);
     }
 
-    const extension = archivo.name.split(".").pop().toLowerCase();
-    const nombreArchivo = crypto.randomUUID() + "." + extension;
+    const { error } = await db
+      .from("productos")
+      .insert([{
+        nombre,
+        descripcion,
+        precio,
+        categoria,
+        stock,
+        imagen_url,
+        activo: true
+      }]);
 
-    const { error: uploadError } = await db.storage
-      .from("product-images")
-      .upload(nombreArchivo, archivo, {
-        contentType: archivo.type,
-        upsert: false
-      });
+    if (error) throw error;
 
-    if (uploadError) {
-      mensaje(productMessage, "Error al subir la fotografía: " + uploadError.message);
-      return;
-    }
+    document.getElementById("product-form").reset();
+    document.getElementById("product-category").value = "General";
+    document.getElementById("product-stock").value = "0";
 
-    const { data: urlData } = db.storage
-      .from("fotos-pines")
-      .getPublicUrl(nombreArchivo);
+    mensaje(productMessage, "¡Producto guardado correctamente!");
 
-    imagen_url = urlData.publicUrl;
+    await cargarProductos();
+
+  } catch (error) {
+    mensaje(productMessage, "Error: " + error.message);
   }
-
-  const { error } = await db
-    .from("productos")
-    .insert([{
-      nombre,
-      descripcion,
-      precio,
-      categoria,
-      stock,
-      imagen_url,
-      activo: true
-    }]);
-
-  if (error) {
-    mensaje(productMessage, "Error al guardar: " + error.message);
-    return;
-  }
-
-  document.getElementById("product-form").reset();
-  document.getElementById("product-category").value = "General";
-  document.getElementById("product-stock").value = "0";
-
-  mensaje(productMessage, "¡Producto guardado correctamente!");
-  await cargarProductos();
 });
 
-async function verificarSesion() {
-  const { data: { user } } = await db.auth.getUser();
-
-  if (!user || user.id !== ADMIN_UID) {
-    mensaje(productMessage, "Tu sesión no está autorizada.");
-    return false;
-  }
-
-  const { data, error } = await db
-    .from("administradores")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  return !error && !!data;
-}
+// MOSTRAR PRODUCTOS
 
 async function cargarProductos() {
   const lista = document.getElementById("admin-products");
@@ -219,7 +244,8 @@ async function cargarProductos() {
     nombre.textContent = producto.nombre;
 
     const precio = document.createElement("p");
-    precio.textContent = "$" + Number(producto.precio).toLocaleString("es-CL");
+    precio.textContent = "$" +
+      Number(producto.precio).toLocaleString("es-CL");
 
     const stock = document.createElement("p");
     stock.textContent = "Stock: " + producto.stock;
@@ -242,6 +268,8 @@ async function cargarProductos() {
   });
 }
 
+// EDITAR PRODUCTO Y CAMBIAR FOTOGRAFÍA
+
 async function editarProducto(producto) {
   if (!(await verificarSesion())) return;
 
@@ -257,6 +285,9 @@ async function editarProducto(producto) {
   const descripcion = prompt("Descripción:", producto.descripcion || "");
   if (descripcion === null) return;
 
+  const categoria = prompt("Categoría:", producto.categoria || "General");
+  if (categoria === null) return;
+
   const precio = Number(precioTexto);
   const stock = Number(stockTexto);
 
@@ -266,24 +297,57 @@ async function editarProducto(producto) {
     return;
   }
 
+  let imagen_url = producto.imagen_url || "";
+
+  const cambiarImagen = confirm(
+    "¿Quieres seleccionar una nueva fotografía para este producto?"
+  );
+
+  if (cambiarImagen) {
+    const selector = document.createElement("input");
+    selector.type = "file";
+    selector.accept = "image/jpeg,image/png,image/webp";
+
+    selector.click();
+
+    const archivo = await new Promise(resolve => {
+      selector.addEventListener("change", () => {
+        resolve(selector.files[0] || null);
+      }, { once: true });
+    });
+
+    if (archivo) {
+      try {
+        imagen_url = await subirFotografia(archivo);
+      } catch (error) {
+        alert("Error al subir la fotografía: " + error.message);
+        return;
+      }
+    }
+  }
+
   const { error } = await db
     .from("productos")
     .update({
       nombre: nombre.trim(),
       precio,
       stock,
-      descripcion
+      descripcion,
+      categoria: categoria.trim() || "General",
+      imagen_url
     })
     .eq("id", producto.id);
 
   if (error) {
-    alert("No se pudo actualizar el producto: " + error.message);
+    alert("No se pudo actualizar: " + error.message);
     return;
   }
 
-  alert("Producto actualizado.");
+  alert("Producto actualizado correctamente.");
   await cargarProductos();
 }
+
+// OCULTAR Y MOSTRAR PRODUCTOS
 
 async function cambiarVisibilidad(producto) {
   if (!(await verificarSesion())) return;
@@ -296,14 +360,16 @@ async function cambiarVisibilidad(producto) {
     .eq("id", producto.id);
 
   if (error) {
-    alert("No se pudo cambiar la visibilidad.");
+    alert("No se pudo cambiar la visibilidad: " + error.message);
     return;
   }
 
   await cargarProductos();
 }
 
-db.auth.onAuthStateChange((event, session) => {
+// CONTROL DE SESIÓN
+
+db.auth.onAuthStateChange((event) => {
   if (event === "SIGNED_OUT") {
     loginPanel.hidden = false;
     adminPanel.hidden = true;
