@@ -140,7 +140,36 @@ footer {
   text-align: center;
 }
 
-/* FOTOGRAFÍAS: TAMAÑO CONTROLADO */
+
+/* FOTOGRAFIAS PINVERSO - TAMAÑO REDUCIDO */
+
+.products .producto img,
+#admin-products .producto img,
+.producto img {
+  display: block !important;
+  width: 100% !important;
+  height: 100px !important;
+  max-width: 100% !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  margin: 0 auto 10px !important;
+  background: #fff5fa;
+  border-radius: 10px;
+}
+
+/* ADMINISTRACION */
+#admin-products .producto img {
+  height: 110px !important;
+}
+
+/* TELEFONOS */
+@media (max-width: 600px) {
+  .products .producto img,
+  #admin-products .producto img {
+    height: 95px !important;
+  }
+}
+
 
 .products img,
 #admin-products img,
