@@ -363,3 +363,42 @@ footer {
     height: 110px;
   }
 }
+
+/* PINVERSO - Ajuste definitivo de fotografías */
+
+/* Catálogo público */
+#productos .producto img {
+  width: 100% !important;
+  height: 100px !important;
+  object-fit: contain !important;
+  display: block;
+  margin: 0 auto 12px;
+  border-radius: 14px;
+}
+
+/* Administrador */
+#admin-products .producto img {
+  width: 100% !important;
+  height: 100px !important;
+  object-fit: contain !important;
+  display: block;
+  margin: 0 auto 12px;
+  border-radius: 14px;
+}
+
+/* Tarjetas */
+#productos .producto,
+#admin-products .producto {
+  min-width: 0;
+  overflow: hidden;
+  padding: 14px;
+  border-radius: 20px;
+}
+
+/* Adaptación a celulares */
+@media (max-width: 600px) {
+  #productos .producto img,
+  #admin-products .producto img {
+    height: 90px !important;
+  }
+}
