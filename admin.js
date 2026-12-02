@@ -425,8 +425,12 @@ eliminar.type = "button";
 eliminar.className = "button";
 eliminar.textContent = "Eliminar";
 
-eliminar.addEventListener("click", () => {
-  alert("¡El botón Eliminar está funcionando!");
+
+eliminar.type = "button";
+eliminar.addEventListener("click", async (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+  await eliminarProducto(producto);
 });
 
 tarjeta.append(nombre, precio, stock, estado, editar, ocultar, eliminar);
