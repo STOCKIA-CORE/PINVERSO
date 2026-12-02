@@ -1,0 +1,132 @@
+
+:root {
+  --purple: #8054a8;
+  --pink: #f4a6c5;
+  --light: #fff5fa;
+  --white: #ffffff;
+  --text: #493653;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--light);
+  color: var(--text);
+}
+
+.header {
+  text-align: center;
+  padding: 30px 15px;
+  background: var(--purple);
+  color: white;
+}
+
+.header h1 {
+  font-size: 38px;
+  margin: 0;
+  letter-spacing: 3px;
+}
+
+.header p {
+  margin-bottom: 0;
+}
+
+nav {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  padding: 16px;
+  background: white;
+  flex-wrap: wrap;
+}
+
+nav a {
+  color: var(--purple);
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.hero {
+  text-align: center;
+  padding: 75px 20px;
+  background: linear-gradient(135deg, #f8c7dc, #e6d4fa);
+}
+
+.hero h2 {
+  font-size: 30px;
+}
+
+.hero p {
+  font-size: 17px;
+}
+
+.button {
+  display: inline-block;
+  background: var(--purple);
+  color: white;
+  padding: 13px 22px;
+  border-radius: 25px;
+  text-decoration: none;
+  margin: 10px 5px;
+  font-weight: bold;
+}
+
+.button:hover {
+  opacity: 0.85;
+}
+
+.section {
+  padding: 45px 20px;
+  text-align: center;
+}
+
+.section h2 {
+  color: var(--purple);
+  font-size: 27px;
+}
+
+.products {
+  background: white;
+  padding: 30px 15px;
+  border-radius: 18px;
+  max-width: 900px;
+  margin: 20px auto;
+}
+
+.contact {
+  background: #f4e5f3;
+}
+
+.instagram {
+  background: #c04c91;
+}
+
+footer {
+  text-align: center;
+  background: var(--purple);
+  color: white;
+  padding: 20px;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .header h1 {
+    font-size: 30px;
+  }
+
+  .hero {
+    padding: 50px 15px;
+  }
+
+  .hero h2 {
+    font-size: 25px;
+  }
+}
