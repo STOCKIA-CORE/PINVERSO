@@ -8,7 +8,7 @@ const db = window.supabase.createClient(
 );
 
 const ADMIN_UID = "de8fb451-9ac5-4f99-95f5-b914585a222a";
-const BUCKET = "product-images";
+const BUCKET = "Fotos-pines";
 
 const loginPanel = document.getElementById("login-panel");
 const adminPanel = document.getElementById("admin-panel");
