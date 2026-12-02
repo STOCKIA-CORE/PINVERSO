@@ -1,0 +1,157 @@
+
+
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <meta name="theme-color" content="#7650a0">
+
+  <title>PINVERSO ADMIN</title>
+
+  <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body class="admin-page">
+
+<header class="header">
+
+  <h1>📌 PINVERSO</h1>
+
+  <p>Panel privado de administración</p>
+
+</header>
+
+<main class="admin-container">
+
+  <section id="login-panel" class="admin-card">
+
+    <h2>Iniciar sesión</h2>
+
+    <p>Acceso exclusivo para administradores.</p>
+
+    <form id="login-form">
+
+      <label for="email">Correo electrónico</label>
+
+      <input id="email" type="email" required
+
+        autocomplete="username">
+
+      <label for="password">Contraseña</label>
+
+      <input id="password" type="password" required
+
+        autocomplete="current-password">
+
+      <button class="button" type="submit">
+
+        Entrar
+
+      </button>
+
+    </form>
+
+    <p id="login-message" role="status"></p>
+
+  </section>
+
+  <section id="admin-panel" hidden>
+
+    <div class="admin-card">
+
+      <h2>Mi administración</h2>
+
+      <p>Gestiona tu catálogo PINVERSO.</p>
+
+      <button id="logout-button" class="button">
+
+        Cerrar sesión
+
+      </button>
+
+    </div>
+
+    <div class="admin-card">
+
+      <h2>Agregar nuevo pin</h2>
+
+      <form id="product-form">
+
+        <label for="product-name">Nombre del producto</label>
+
+        <input id="product-name" required maxlength="100">
+
+        <label for="product-description">Descripción</label>
+
+        <textarea id="product-description"></textarea>
+
+        <label for="product-price">Precio (CLP)</label>
+
+        <input id="product-price" type="number"
+
+          min="0" step="1" required>
+
+        <label for="product-category">Categoría</label>
+
+        <input id="product-category" value="General">
+
+        <label for="product-stock">Stock disponible</label>
+
+        <input id="product-stock" type="number"
+
+          min="0" step="1" value="0">
+
+        <label for="product-image">Fotografía del pin</label>
+
+        <input id="product-image" type="file"
+
+          accept="image/jpeg,image/png,image/webp">
+
+        <button class="button" type="submit">
+
+          Guardar producto
+
+        </button>
+
+      </form>
+
+      <p id="product-message" role="status"></p>
+
+    </div>
+
+    <div class="admin-card">
+
+      <h2>Mis productos</h2>
+
+      <div id="admin-products">
+
+        Cargando productos...
+
+      </div>
+
+    </div>
+
+  </section>
+
+</main>
+
+<footer>
+
+  <p>PINVERSO © 2026</p>
+
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="admin.js"></script>
+
+</body>
+
+</html>
