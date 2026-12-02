@@ -22,6 +22,8 @@ body {
   color: var(--text);
 }
 
+/* ENCABEZADO */
+
 .header {
   text-align: center;
   padding: 30px 15px;
@@ -39,6 +41,8 @@ body {
   margin-bottom: 0;
 }
 
+/* NAVEGACIÓN */
+
 nav {
   display: flex;
   justify-content: center;
@@ -53,6 +57,8 @@ nav a {
   text-decoration: none;
   font-weight: bold;
 }
+
+/* PORTADA */
 
 .hero {
   text-align: center;
@@ -83,6 +89,8 @@ nav a {
   opacity: 0.85;
 }
 
+/* SECCIONES */
+
 .section {
   padding: 45px 20px;
   text-align: center;
@@ -101,91 +109,51 @@ nav a {
   margin: 20px auto;
 }
 
-.contact {
-  background: #f4e5f3;
-}
-
-.instagram {
-  background: #c04c91;
-}
-
-footer {
-  text-align: center;
-  background: var(--purple);
-  color: white;
-  padding: 20px;
-  font-size: 13px;
-}
-
-/* TARJETAS DE PRODUCTOS */
+/* CATÁLOGO Y ADMINISTRADOR */
 
 .products,
 #admin-products {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .products .producto,
 #admin-products .producto {
   width: 100%;
   min-width: 0;
-  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   background: white;
   border: 1px solid #f0e3f3;
-  border-radius: 16px;
+  border-radius: 20px;
   padding: 12px;
   box-shadow: 0 3px 12px rgba(80,40,100,0.08);
   text-align: center;
+  overflow: hidden;
 }
 
-
-/* FOTOGRAFIAS PINVERSO - TAMAÑO REDUCIDO */
+/* FOTOGRAFÍAS */
 
 .products .producto img,
-#admin-products .producto img,
-.producto img {
-  display: block !important;
-  width: 100% !important;
-  height: 100px !important;
-  max-width: 100% !important;
-  object-fit: contain !important;
-  object-position: center !important;
-  margin: 0 auto 10px !important;
-  background: #fff5fa;
-  border-radius: 10px;
-}
-
-/* ADMINISTRACION */
 #admin-products .producto img {
-  height: 110px !important;
-}
-
-/* TELEFONOS */
-@media (max-width: 600px) {
-  .products .producto img,
-  #admin-products .producto img {
-    height: 95px !important;
-  }
-}
-
-
-.products img,
-#admin-products img,
-.producto img {
   display: block;
   width: 100%;
-  max-width: 100%;
-  height: 190px;
+  height: 110px;
+  min-height: 110px;
+  max-height: 110px;
   object-fit: contain;
   object-position: center;
+  margin: 0 auto 10px;
   background: #fff5fa;
   border-radius: 12px;
-  margin: 0 auto 12px;
 }
 
-/* TEXTOS DE PRODUCTOS */
+/* TEXTOS */
 
 .producto h3 {
   color: var(--purple);
@@ -200,6 +168,8 @@ footer {
   overflow-wrap: anywhere;
 }
 
+/* BOTONES DE PRODUCTOS */
+
 .producto button {
   border: none;
   cursor: pointer;
@@ -213,6 +183,26 @@ footer {
 
 .producto button:hover {
   opacity: 0.85;
+}
+
+/* CONTACTO */
+
+.contact {
+  background: #f4e5f3;
+}
+
+.instagram {
+  background: #c04c91;
+}
+
+/* PIE DE PÁGINA */
+
+footer {
+  text-align: center;
+  background: var(--purple);
+  color: white;
+  padding: 20px;
+  font-size: 13px;
 }
 
 /* ADMINISTRACIÓN */
@@ -272,18 +262,16 @@ footer {
   margin: 20px 0 0;
 }
 
-[hidden] {
-  display: none !important;
-}
-
-/* PRODUCTOS EN ADMIN */
-
 #admin-products {
   width: 100%;
   margin-top: 15px;
 }
 
-/* MÓVILES */
+[hidden] {
+  display: none !important;
+}
+
+/* ADAPTACIÓN A IPHONE */
 
 @media (max-width: 600px) {
   .header h1 {
@@ -305,14 +293,17 @@ footer {
     padding: 12px;
   }
 
-  .products img,
-  #admin-products img,
-  .producto img {
-    height: 145px;
+  .products .producto,
+  #admin-products .producto {
+    padding: 10px;
+    border-radius: 18px;
   }
 
-  .producto {
-    padding: 8px;
+  .products .producto img,
+  #admin-products .producto img {
+    height: 95px;
+    min-height: 95px;
+    max-height: 95px;
   }
 
   .producto h3 {
@@ -334,71 +325,5 @@ footer {
 
   .admin-card {
     padding: 16px;
-  }
-}
-
-/* PINVERSO - Fotografías compactas */
-.products .producto img,
-#admin-products .producto img {
-  width: 100%;
-  height: 125px;
-  object-fit: contain;
-  display: block;
-  margin: 0 auto 10px;
-  border-radius: 14px;
-}
-
-/* Tarjetas uniformes */
-.products .producto,
-#admin-products .producto {
-  min-width: 0;
-  padding: 14px;
-  border-radius: 20px;
-}
-
-/* Ajustes para iPhone */
-@media (max-width: 600px) {
-  .products .producto img,
-  #admin-products .producto img {
-    height: 110px;
-  }
-}
-
-/* PINVERSO - Ajuste definitivo de fotografías */
-
-/* Catálogo público */
-#productos .producto img {
-  width: 100% !important;
-  height: 100px !important;
-  object-fit: contain !important;
-  display: block;
-  margin: 0 auto 12px;
-  border-radius: 14px;
-}
-
-/* Administrador */
-#admin-products .producto img {
-  width: 100% !important;
-  height: 100px !important;
-  object-fit: contain !important;
-  display: block;
-  margin: 0 auto 12px;
-  border-radius: 14px;
-}
-
-/* Tarjetas */
-#productos .producto,
-#admin-products .producto {
-  min-width: 0;
-  overflow: hidden;
-  padding: 14px;
-  border-radius: 20px;
-}
-
-/* Adaptación a celulares */
-@media (max-width: 600px) {
-  #productos .producto img,
-  #admin-products .producto img {
-    height: 90px !important;
   }
 }
