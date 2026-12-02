@@ -258,13 +258,21 @@ async function cargarProductos() {
     editar.textContent = "Editar";
     editar.addEventListener("click", () => editarProducto(producto));
 
-    const ocultar = document.createElement("button");
-    ocultar.className = "button";
-    ocultar.textContent = producto.activo ? "Ocultar" : "Mostrar";
-    ocultar.addEventListener("click", () => cambiarVisibilidad(producto));
+    
+const ocultar = document.createElement("button");
+ocultar.className = "button";
+ocultar.textContent = producto.activo ? "Ocultar" : "Mostrar";
+ocultar.addEventListener("click", () => cambiarVisibilidad(producto));
 
-    tarjeta.append(nombre, precio, stock, estado, editar, ocultar);
-    lista.appendChild(tarjeta);
+const eliminar = document.createElement("button");
+eliminar.className = "button";
+eliminar.textContent = "Eliminar";
+eliminar.style.background = "#c04c91";
+eliminar.addEventListener("click", () => eliminarProducto(producto));
+
+tarjeta.append(nombre, precio, stock, estado, editar, ocultar, eliminar);
+lista.appendChild(tarjeta);
+
   });
 }
 
