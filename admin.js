@@ -377,30 +377,63 @@ async function cambiarVisibilidad(producto) {
 
 /* ELIMINAR PRODUCTO */
 
+
 async function eliminarProducto(producto) {
-  if (!(await verificarSesion())) return;
+  try {
+    if (!(await verificarSesion())) {
+      alert("Tu sesión no está autorizada.");
+      return;
+    }
 
-  const confirmar = confirm(
-    '¿Eliminar "' + producto.nombre +
-    '" definitivamente? Esta acción no se puede deshacer.'
-  );
+    const confirmar = window.confirm(
+      '¿Eliminar definitivamente "' +
+      producto.nombre + '"?'
+    );
 
-  if (!confirmar) return;
+    if (!confirmar) return;
 
-  const { error } = await db
-    .from("productos")
-    .delete()
-    .eq("id", producto.id);
+    mensaje(productMessage, "Eliminando producto...");
 
-  if (error) {
-    alert("No se pudo eliminar el producto: " + error.message);
-    return;
+    const { data, error } = await db
+      .from("productos")
+      .delete()
+      .eq("id", producto.id)
+      .select("id");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      mensaje(
+        productMessage,
+        "No se eliminó. Revisa los permisos de Supabase."
+      );
+      alert("Supabase no permitió eliminar el producto.");
+      return;
+    }
+
+    mensaje(productMessage, "¡Producto eliminado correctamente!");
+    await cargarProductos();
+
+  } catch (error) {
+    mensaje(productMessage, "Error: " + error.message);
+    alert("Error al eliminar: " + error.message);
   }
-
-  alert("Producto eliminado correctamente.");
-
-  await cargarProductos();
 }
+
+const eliminar = document.createElement("button");
+eliminar.type = "button";
+eliminar.className = "button";
+eliminar.textContent = "Eliminar";
+
+eliminar.addEventListener("click", async (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+  await eliminarProducto(producto);
+});
+
+tarjeta.append(nombre, precio, stock, estado, editar, ocultar, eliminar);
+lista.appendChild(tarjeta);
+
 
 // CONTROL DE SESIÓN
 
