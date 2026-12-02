@@ -123,7 +123,7 @@ document.getElementById("product-form")
     const nombreArchivo = crypto.randomUUID() + "." + extension;
 
     const { error: uploadError } = await db.storage
-      .from("fotos-pines")
+      .from("product-images")
       .upload(nombreArchivo, archivo, {
         contentType: archivo.type,
         upsert: false
