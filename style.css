@@ -615,3 +615,19 @@ footer {
   }
 }
 
+/* MENÚ BONIPUFF COMPACTO */
+
+@media (max-width: 600px) {
+  nav {
+    justify-content: space-between;
+    gap: 6px;
+    padding: 13px 8px;
+    overflow-x: auto;
+  }
+
+  nav a {
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+}
+
