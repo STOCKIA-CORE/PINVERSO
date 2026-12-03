@@ -200,6 +200,9 @@ document.getElementById("product-form")
   const personalizacion =
     document.getElementById("product-custom").value;
 
+  const destacado =
+  document.getElementById("product-featured").checked;
+  
   const archivo =
     document.getElementById("product-image").files[0];
 
@@ -235,7 +238,8 @@ document.getElementById("product-form")
         disponibilidad,
         personalizacion,
         imagen_url,
-        activo: true
+        activo: true,
+        destacado: destacado
       }]);
 
     if (error) throw error;
