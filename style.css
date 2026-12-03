@@ -198,6 +198,7 @@ nav a:hover {
 
 .producto p {
   font-size: 15px;
+
   margin: 8px 0;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -484,3 +485,66 @@ footer {
   border-radius: 25px;
   box-shadow: 0 6px 20px rgba(110,75,130,0.12);
 }
+
+/* NUEVA PORTADA BONIPUFF */
+
+.hero {
+  padding: 35px 25px;
+  background: linear-gradient(
+    120deg,
+    #ffc9df,
+    #ead1fa,
+    #ffe5ed
+  );
+}
+
+.hero-content {
+  max-width: 1150px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  align-items: center;
+  gap: 20px;
+}
+
+.hero-text h2 {
+  color: #794a9d;
+  font-size: 42px;
+  line-height: 1.15;
+}
+
+.hero-text p {
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.hero-mascots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 25px;
+}
+
+@media (max-width: 600px) {
+  .hero {
+    padding: 30px 15px;
+  }
+
+  .hero-content {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .hero-text h2 {
+    font-size: 30px;
+  }
+
+  .hero-text p {
+    font-size: 16px;
+  }
+
+  .hero-mascots img {
+    border-radius: 20px;
+  }
+}
+
