@@ -804,3 +804,74 @@ footer {
     padding: 10px;
   }
 }
+
+/* ======================================
+   PROMOCIÓN ESPECIAL DE PINES
+====================================== */
+
+.promo-pines {
+  padding: 35px 18px;
+  margin: 25px auto;
+  max-width: 850px;
+  border-radius: 30px;
+  background: linear-gradient(
+    135deg,
+    #ffe0ed,
+    #eee0fa,
+    #fff0d9
+  );
+  border: 2px solid white;
+  box-shadow: 0 6px 20px var(--shadow);
+  text-align: center;
+}
+
+.promo-contenido {
+  max-width: 600px;
+  margin: auto;
+}
+
+.promo-emoji {
+  font-size: 42px;
+}
+
+.promo-pines h2 {
+  color: #9874bd;
+  font-size: 27px;
+  margin: 12px 0;
+}
+
+.promo-precio {
+  color: #c45d9a;
+  font-size: 30px;
+  font-weight: bold;
+  margin: 18px 0;
+}
+
+.promo-individual {
+  color: #76518f;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.promo-pines p {
+  line-height: 1.6;
+}
+
+.promo-pines .button {
+  background: #c45d9a;
+}
+
+@media (max-width: 600px) {
+  .promo-pines {
+    margin: 20px 12px;
+    padding: 28px 15px;
+  }
+
+  .promo-precio {
+    font-size: 25px;
+  }
+
+  .promo-pines h2 {
+    font-size: 23px;
+  }
+}
