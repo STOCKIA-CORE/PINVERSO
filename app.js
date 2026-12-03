@@ -1,4 +1,8 @@
 
+// ======================================
+// BONIPUFF - CATÁLOGO PÚBLICO
+// ======================================
+
 const SUPABASE_URL = "https://watcryqombkuwwssurnj.supabase.co";
 
 const SUPABASE_KEY = "sb_publishable_ru5qJMyjw68hPiyag06N1A_3zVUQjIa";
@@ -9,8 +13,292 @@ const db = window.supabase.createClient(
 );
 
 const contenedor = document.getElementById("productos");
+const buscador = document.getElementById("buscador-productos");
+const filtros = document.getElementById("filtros-catalogo");
 
-async function mostrarProductos() {
+const WHATSAPP = "56988018038";
+
+let productos = [];
+let categoriaActual = "todos";
+
+// ======================================
+// NORMALIZAR TEXTO
+// ======================================
+
+function normalizar(texto) {
+  return String(texto || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+// ======================================
+// CATEGORÍAS
+// ======================================
+
+const categorias = [
+  { id: "todos", nombre: "Todos", emoji: "🌸" },
+  { id: "peluches", nombre: "Peluches", emoji: "🧸" },
+  { id: "amigurumis", nombre: "Amigurumis", emoji: "🧶" },
+  { id: "pines", nombre: "Pines", emoji: "🎀" },
+  { id: "accesorios", nombre: "Accesorios", emoji: "🌷" },
+  { id: "otros", nombre: "Otros", emoji: "✨" }
+];
+
+function coincideCategoria(producto, categoria) {
+  if (categoria === "todos") return true;
+
+  const valor = normalizar(producto.categoria);
+
+  const equivalencias = {
+    peluches: ["peluche", "peluches"],
+    amigurumis: ["amigurumi", "amigurumis"],
+    pines: ["pin", "pines"],
+    accesorios: [
+      "accesorio",
+      "accesorios",
+      "llavero",
+      "llaveros",
+      "papeleria",
+      "sticker",
+      "stickers",
+      "squishy",
+      "squishies"
+    ]
+  };
+
+  const palabras = equivalencias[categoria] || [];
+
+  return palabras.some(palabra => valor.includes(palabra));
+}
+
+// ======================================
+// CREAR FILTROS
+// ======================================
+
+function crearFiltros() {
+  filtros.replaceChildren();
+
+  categorias.forEach(categoria => {
+    const boton = document.createElement("button");
+
+    boton.type = "button";
+    boton.className = "filtro-categoria";
+    boton.textContent =
+      categoria.emoji + " " + categoria.nombre;
+
+    boton.dataset.categoria = categoria.id;
+
+    boton.addEventListener("click", () => {
+      categoriaActual = categoria.id;
+      actualizarFiltros();
+      mostrarProductos();
+    });
+
+    filtros.appendChild(boton);
+  });
+
+  actualizarFiltros();
+}
+
+function actualizarFiltros() {
+  filtros.querySelectorAll("button").forEach(boton => {
+    const activo =
+      boton.dataset.categoria === categoriaActual;
+
+    boton.classList.toggle("activo", activo);
+    boton.setAttribute("aria-pressed", String(activo));
+  });
+}
+
+// ======================================
+// BUSCADOR
+// ======================================
+
+if (buscador) {
+  buscador.addEventListener("input", mostrarProductos);
+}
+
+// ======================================
+// WHATSAPP
+// ======================================
+
+function crearEnlaceWhatsApp(producto) {
+  const mensaje =
+    "Hola BONIPUFF 💗 Quiero consultar por: " +
+    producto.nombre +
+    ". ¿Me pueden dar más información?";
+
+  return "https://wa.me/" +
+    WHATSAPP +
+    "?text=" +
+    encodeURIComponent(mensaje);
+}
+
+// ======================================
+// TARJETA DE PRODUCTO
+// ======================================
+
+function crearTarjeta(producto) {
+  const tarjeta = document.createElement("article");
+  tarjeta.className = "producto";
+
+  const imagen = document.createElement("img");
+
+  imagen.src = producto.imagen_url ||
+    "https://placehold.co/400x400/f8d8e8/8054a8?text=BONIPUFF";
+
+  imagen.alt = producto.nombre;
+  imagen.loading = "lazy";
+
+  imagen.onerror = () => {
+    imagen.onerror = null;
+    imagen.src =
+      "https://placehold.co/400x400/f8d8e8/8054a8?text=BONIPUFF";
+  };
+
+  const nombre = document.createElement("h3");
+  nombre.textContent = producto.nombre;
+
+  const descripcion = document.createElement("p");
+  descripcion.textContent = producto.descripcion || "";
+
+  const precio = document.createElement("strong");
+
+  precio.textContent =
+    "$" +
+    Number(producto.precio).toLocaleString("es-CL") +
+    " CLP";
+
+  const categoria = document.createElement("p");
+  categoria.textContent =
+    "Categoría: " + (producto.categoria || "Otros");
+
+  tarjeta.append(
+    imagen,
+    nombre,
+    descripcion,
+    precio,
+    categoria
+  );
+
+  if (producto.tamano) {
+    const tamano = document.createElement("p");
+    tamano.textContent = "📏 Tamaño: " + producto.tamano;
+    tarjeta.appendChild(tamano);
+  }
+
+  if (producto.materiales) {
+    const materiales = document.createElement("p");
+    materiales.textContent =
+      "🧶 Materiales: " + producto.materiales;
+    tarjeta.appendChild(materiales);
+  }
+
+  if (producto.disponibilidad) {
+    const disponibilidad = document.createElement("p");
+    disponibilidad.textContent =
+      "Disponibilidad: " + producto.disponibilidad;
+    tarjeta.appendChild(disponibilidad);
+  }
+
+  if (producto.personalizacion) {
+    const personalizacion = document.createElement("p");
+    personalizacion.textContent =
+      "Personalizable: " + producto.personalizacion;
+    tarjeta.appendChild(personalizacion);
+  }
+
+  const boton = document.createElement("a");
+
+  boton.className = "button";
+  boton.textContent = "Consultar por WhatsApp";
+  boton.href = crearEnlaceWhatsApp(producto);
+  boton.target = "_blank";
+  boton.rel = "noopener noreferrer";
+
+  tarjeta.appendChild(boton);
+
+  return tarjeta;
+}
+
+// ======================================
+// MOSTRAR PRODUCTOS
+// ======================================
+
+function mostrarProductos() {
+  contenedor.replaceChildren();
+
+  const busqueda = normalizar(
+    buscador ? buscador.value : ""
+  );
+
+  const filtrados = productos.filter(producto => {
+    const coincideBusqueda = normalizar(
+      [
+        producto.nombre,
+        producto.descripcion,
+        producto.categoria,
+        producto.tamano,
+        producto.materiales,
+        producto.colores
+      ].join(" ")
+    ).includes(busqueda);
+
+    return (
+      coincideBusqueda &&
+      coincideCategoria(producto, categoriaActual)
+    );
+  });
+
+  if (!filtrados.length) {
+    const mensaje = document.createElement("p");
+    mensaje.className = "mensaje-catalogo";
+    mensaje.textContent = productos.length
+      ? "No encontramos productos con esos criterios. 💗"
+      : "Próximamente encontrarás aquí nuestro universo BONIPUFF. 🐱";
+
+    contenedor.appendChild(mensaje);
+    return;
+  }
+
+  filtrados.forEach(producto => {
+    contenedor.appendChild(crearTarjeta(producto));
+  });
+}
+
+// ======================================
+// CONECTAR TARJETAS DE CATEGORÍAS
+// ======================================
+
+document.querySelectorAll(".category-card").forEach(tarjeta => {
+  tarjeta.addEventListener("click", () => {
+    const titulo = normalizar(
+      tarjeta.querySelector("h3")?.textContent
+    );
+
+    const equivalencias = {
+      peluches: "peluches",
+      amigurumis: "amigurumis",
+      pines: "pines",
+      accesorios: "accesorios"
+    };
+
+    categoriaActual = equivalencias[titulo] || "todos";
+
+    if (buscador) buscador.value = "";
+
+    actualizarFiltros();
+    mostrarProductos();
+  });
+});
+
+// ======================================
+// CARGAR PRODUCTOS DESDE SUPABASE
+// ======================================
+
+async function cargarCatalogo() {
   contenedor.textContent = "Cargando catálogo...";
 
   const { data, error } = await db
@@ -20,47 +308,21 @@ async function mostrarProductos() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    contenedor.textContent = "No fue posible cargar los productos.";
-    console.error(error);
+    contenedor.textContent =
+      "No fue posible cargar los productos. Intenta nuevamente.";
+
+    console.error("Error BONIPUFF:", error);
     return;
   }
 
-  contenedor.replaceChildren();
+  productos = data || [];
 
-  if (!data.length) {
-    contenedor.textContent = "Próximamente encontrarás nuestros pines.";
-    return;
-  }
-
-  data.forEach(producto => {
-    const tarjeta = document.createElement("article");
-    tarjeta.className = "producto";
-
-    const imagen = document.createElement("img");
-    imagen.src = producto.imagen_url ||
-      "https://placehold.co/400x400/f8d8e8/8054a8?text=PINVERSO";
-    imagen.alt = producto.nombre;
-
-    const nombre = document.createElement("h3");
-    nombre.textContent = producto.nombre;
-
-    const descripcion = document.createElement("p");
-    descripcion.textContent = producto.descripcion || "";
-
-    const precio = document.createElement("strong");
-    precio.textContent = "$" +
-      Number(producto.precio).toLocaleString("es-CL") + " CLP";
-
-    const boton = document.createElement("a");
-    boton.className = "button";
-    boton.textContent = "Consultar";
-
-    boton.href = "https://wa.me/56988018038?text=" +
-      encodeURIComponent("Hola, quiero consultar por " + producto.nombre);
-
-    tarjeta.append(imagen, nombre, descripcion, precio, boton);
-    contenedor.appendChild(tarjeta);
-  });
+  mostrarProductos();
 }
 
-mostrarProductos();
+// ======================================
+// INICIAR CATÁLOGO
+// ======================================
+
+crearFiltros();
+cargarCatalogo();
