@@ -321,81 +321,14 @@ footer {
 
 /* ADAPTACIÓN A IPHONE */
 
-@media (max-width: 600px) {
-  .header {
-    padding: 28px 12px;
-  }
-
-  .header h1 {
-    
-    font-size: 32px;
-  }
-
-  nav {
-    gap: 18px;
-  }
-
-  .hero {
-    padding: 55px 15px;
-  }
-
-  .hero h2 {
-    font-size: 25px;
-  }
-
-  .hero p {
-    font-size: 15px;
-  }
-
-  .section {
-    padding: 35px 12px;
-  }
-
-  .section h2 {
-    font-size: 24px;
-  }
-
-  .products,
-  #admin-products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 11px;
-    padding: 10px;
-  }
-
-  .products .producto,
-  #admin-products .producto {
-    padding: 10px;
-    border-radius: 18px;
-  }
-
-  .products .producto img,
-  #admin-products .producto img {
-    height: 110px;
-    min-height: 110px;
-    max-height: 110px;
-  }
-
-  .producto h3 {
-    font-size: 15px;
-  }
-
-  .producto p {
-    font-size: 13px;
-  }
-
-  .producto button {
-    font-size: 12px;
-    padding: 9px 11px;
-  }
-
-  .admin-container {
-    padding: 10px;
-  }
-
-  .admin-card {
-    padding: 16px;
-  }
+@media (max-width: 600px)
+.products .producto img,
+#admin-products .producto img {
+  height: 145px;
+  min-height: 145px;
+  max-height: 145px;
 }
+
 /* FAMILIA BONIPUFF */
 
 .family {
