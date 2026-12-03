@@ -548,3 +548,70 @@ footer {
   }
 }
 
+/* AJUSTES BONIPUFF PARA IPHONE */
+
+@media (max-width: 600px) {
+
+  /* Encabezado más compacto */
+  .header {
+    padding: 20px 10px;
+  }
+
+  .header h1 {
+    font-size: 30px;
+    letter-spacing: 3px;
+  }
+
+  .header p {
+    font-size: 13px;
+  }
+
+  /* Menú en una sola línea */
+  nav {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 20px;
+    padding: 15px 14px;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  nav a {
+    flex-shrink: 0;
+    font-size: 13px;
+  }
+
+  /* Portada más compacta */
+  .hero {
+    padding: 28px 15px;
+  }
+
+  .hero-content {
+    gap: 12px;
+  }
+
+  .hero-text h2 {
+    font-size: 28px;
+    margin: 8px 0 15px;
+  }
+
+  .hero-text p {
+    font-size: 15px;
+    margin: 10px auto 18px;
+  }
+
+  .hero .button {
+    font-size: 14px;
+    padding: 12px 18px;
+  }
+
+  /* Mascotas */
+  .hero-mascots img {
+    width: 100%;
+    height: auto;
+    border-radius: 18px;
+  }
+}
+
