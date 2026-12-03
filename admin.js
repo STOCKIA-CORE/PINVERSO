@@ -482,6 +482,26 @@ async function editarProducto(producto) {
   );
   if (personalizacion === null) return;
 
+  const destacadoRespuesta = prompt(
+  "¿Quieres destacar este producto? Escribe sí o no:",
+  producto.destacado ? "sí" : "no"
+);
+
+if (destacadoRespuesta === null) return;
+
+const respuestaDestacado = destacadoRespuesta
+  .toLowerCase()
+  .trim();
+
+if (!["si", "sí", "no"].includes(respuestaDestacado)) {
+  alert("Escribe sí o no para el destacado.");
+  return;
+}
+
+const destacado =
+  respuestaDestacado === "si" ||
+  respuestaDestacado === "sí";
+
   const precio = Number(precioTexto);
   const stock = Number(stockTexto);
 
@@ -511,7 +531,8 @@ async function editarProducto(producto) {
       colores: colores.trim(),
       disponibilidad: disponibilidad.trim(),
       personalizacion: personalizacion.trim(),
-      imagen_url
+destacado: destacado,
+imagen_url
     })
     .eq("id", producto.id);
 
