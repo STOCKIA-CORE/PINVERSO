@@ -10,9 +10,9 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <meta name="theme-color" content="#7650a0">
+  <meta name="theme-color" content="#f4a6c5">
 
-  <title>PINVERSO ADMIN</title>
+  <title>BONIPUFF | Administración</title>
 
   <link rel="stylesheet" href="style.css">
 
@@ -22,17 +22,21 @@
 
 <header class="header">
 
-  <h1>📌 PINVERSO</h1>
+  <h1>🌸 BONIPUFF</h1>
 
   <p>Panel privado de administración</p>
+
+  <small>Un mundo de cositas bonitas ♡</small>
 
 </header>
 
 <main class="admin-container">
 
+  <!-- INICIO DE SESIÓN -->
+
   <section id="login-panel" class="admin-card">
 
-    <h2>Iniciar sesión</h2>
+    <h2>Bienvenida a BONIPUFF</h2>
 
     <p>Acceso exclusivo para administradores.</p>
 
@@ -52,7 +56,7 @@
 
       <button class="button" type="submit">
 
-        Entrar
+        Iniciar sesión
 
       </button>
 
@@ -62,13 +66,15 @@
 
   </section>
 
+  <!-- ADMINISTRACIÓN -->
+
   <section id="admin-panel" hidden>
 
     <div class="admin-card">
 
-      <h2>Mi administración</h2>
+      <h2>🐱 Mi administración</h2>
 
-      <p>Gestiona tu catálogo PINVERSO.</p>
+      <p>Gestiona todos los productos de BONIPUFF.</p>
 
       <button id="logout-button" class="button">
 
@@ -78,29 +84,55 @@
 
     </div>
 
+    <!-- AGREGAR PRODUCTOS -->
+
     <div class="admin-card">
 
-      <h2>Agregar nuevo pin</h2>
+      <h2>✨ Agregar nuevo producto</h2>
 
       <form id="product-form">
 
         <label for="product-name">Nombre del producto</label>
 
-        <input id="product-name" required maxlength="100">
+        <input id="product-name" required maxlength="100"
+
+          placeholder="Ej: Gatito de crochet">
 
         <label for="product-description">Descripción</label>
 
-        <textarea id="product-description"></textarea>
+        <textarea id="product-description"
+
+          placeholder="Describe tu producto..."></textarea>
+
+        <label for="product-category">Categoría</label>
+
+        <select id="product-category">
+
+          <option value="Peluches">Peluches</option>
+
+          <option value="Amigurumis">Amigurumis</option>
+
+          <option value="PINVERSO">PINVERSO - Pines</option>
+
+          <option value="Llaveros">Llaveros</option>
+
+          <option value="Accesorios">Accesorios kawaii</option>
+
+          <option value="Papelería">Papelería</option>
+
+          <option value="Stickers">Stickers</option>
+
+          <option value="Personalizados">Personalizados</option>
+
+          <option value="Otros">Otros</option>
+
+        </select>
 
         <label for="product-price">Precio (CLP)</label>
 
         <input id="product-price" type="number"
 
-          min="0" step="1" required>
-
-        <label for="product-category">Categoría</label>
-
-        <input id="product-category" value="General">
+          min="0" step="1" required placeholder="20000">
 
         <label for="product-stock">Stock disponible</label>
 
@@ -108,7 +140,57 @@
 
           min="0" step="1" value="0">
 
-        <label for="product-image">Fotografía del pin</label>
+        <hr>
+
+        <h3>📏 Características del producto</h3>
+
+        <label for="product-size">Tamaño aproximado</label>
+
+        <input id="product-size"
+
+          placeholder="Ej: 20 cm de alto">
+
+        <label for="product-material">Materiales</label>
+
+        <input id="product-material"
+
+          placeholder="Ej: Lana, algodón, metal">
+
+        <label for="product-color">Colores disponibles</label>
+
+        <input id="product-color"
+
+          placeholder="Ej: Rosado, blanco, lila">
+
+        <label for="product-availability">Disponibilidad</label>
+
+        <select id="product-availability">
+
+          <option value="Disponible">Disponible</option>
+
+          <option value="Por encargo">Por encargo</option>
+
+          <option value="Agotado">Agotado</option>
+
+        </select>
+
+        <label for="product-custom">¿Se puede personalizar?</label>
+
+        <select id="product-custom">
+
+          <option value="No">No</option>
+
+          <option value="Sí">Sí</option>
+
+          <option value="Consultar">Consultar</option>
+
+        </select>
+
+        <hr>
+
+        <h3>📸 Fotografía</h3>
+
+        <label for="product-image">Fotografía del producto</label>
 
         <input id="product-image" type="file"
 
@@ -116,7 +198,7 @@
 
         <button class="button" type="submit">
 
-          Guardar producto
+          💗 Guardar producto
 
         </button>
 
@@ -126,9 +208,11 @@
 
     </div>
 
+    <!-- LISTADO -->
+
     <div class="admin-card">
 
-      <h2>Mis productos</h2>
+      <h2>🛍️ Mis productos</h2>
 
       <div id="admin-products">
 
@@ -144,13 +228,15 @@
 
 <footer>
 
-  <p>PINVERSO © 2026</p>
+  <p>BONIPUFF © 2026</p>
+
+  <p>Hecho con amor y mucha ternura ♡</p>
 
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="admin.js?v=2"></script>
+<script src="admin.js?v=3"></script>
 
 </body>
 
