@@ -253,6 +253,33 @@ document.getElementById("product-form")
   }
 });
 
+async function cambiarFotografia(producto, archivo) {
+  if (!archivo) return;
+
+  try {
+    if (!(await verificarSesion())) {
+      alert("Sesión no autorizada.");
+      return;
+    }
+
+    const nuevaImagen = await subirFotografia(archivo);
+
+    const { error } = await db
+      .from("productos")
+      .update({ imagen_url: nuevaImagen })
+      .eq("id", producto.id);
+
+    if (error) throw error;
+
+    alert("¡Fotografía actualizada correctamente! 💗");
+
+    await cargarProductos();
+
+  } catch (error) {
+    alert("Error al cambiar fotografía: " + error.message);
+  }
+}
+
 // ======================================
 // MOSTRAR PRODUCTOS
 // ======================================
@@ -333,6 +360,36 @@ async function cargarProductos() {
     editar.textContent = "Editar";
     editar.addEventListener("click", () => editarProducto(producto));
 
+    
+const cambiarFoto = document.createElement("button");
+cambiarFoto.type = "button";
+cambiarFoto.className = "button";
+cambiarFoto.textContent = "Cambiar fotografía";
+
+const selectorFoto = document.createElement("input");
+selectorFoto.type = "file";
+selectorFoto.accept = "image/jpeg,image/png,image/webp";
+selectorFoto.style.position = "absolute";
+selectorFoto.style.width = "1px";
+selectorFoto.style.height = "1px";
+selectorFoto.style.opacity = "0";
+
+tarjeta.appendChild(selectorFoto);
+
+cambiarFoto.addEventListener("click", () => {
+  selectorFoto.click();
+});
+
+selectorFoto.addEventListener("change", async () => {
+  const archivo = selectorFoto.files[0];
+
+  if (archivo) {
+    await cambiarFotografia(producto, archivo);
+  }
+
+  selectorFoto.value = "";
+});
+
     const ocultar = document.createElement("button");
     ocultar.type = "button";
     ocultar.className = "button";
@@ -358,6 +415,7 @@ async function cargarProductos() {
       stock,
       estado,
       editar,
+      cambiarfoto,
       ocultar,
       eliminar
     );
@@ -440,33 +498,7 @@ async function editarProducto(producto) {
 
   let imagen_url = producto.imagen_url || "";
 
-  const cambiarImagen = confirm(
-    "¿Quieres cambiar la fotografía del producto?"
-  );
-
-  if (cambiarImagen) {
-    const selector = document.createElement("input");
-    selector.type = "file";
-    selector.accept = "image/jpeg,image/png,image/webp";
-
-    const archivo = await new Promise(resolve => {
-      selector.addEventListener("change", () => {
-        resolve(selector.files[0] || null);
-      }, { once: true });
-
-      selector.click();
-    });
-
-    if (archivo) {
-      try {
-        imagen_url = await subirFotografia(archivo);
-      } catch (error) {
-        alert("Error al subir fotografía: " + error.message);
-        return;
-      }
-    }
-  }
-
+  const imagen_url = producto.imagen_url || "";
   const { error } = await db
     .from("productos")
     .update({
