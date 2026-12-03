@@ -325,6 +325,7 @@ footer {
   }
 
   .header h1 {
+    
     font-size: 32px;
   }
 
@@ -391,5 +392,71 @@ footer {
 
   .admin-card {
     padding: 16px;
+  }
+}
+/* FAMILIA BONIPUFF */
+
+.family {
+  background: linear-gradient(135deg, #fff5fb, #f3f8ff, #f0fff6);
+}
+
+.family-grid {
+  max-width: 1000px;
+  margin: 25px auto 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.family-card {
+  background: white;
+  border-radius: 22px;
+  padding: 20px 14px;
+  box-shadow: 0 5px 16px rgba(110, 75, 130, 0.12);
+  border: 1px solid #f0e4f3;
+}
+
+.family-icon {
+  font-size: 42px;
+  margin-bottom: 10px;
+}
+
+.family-card h3 {
+  margin: 8px 0;
+  color: var(--purple);
+  font-size: 18px;
+}
+
+.family-card p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (max-width: 850px) {
+  .family-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .family-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .family-card {
+    padding: 16px 10px;
+  }
+
+  .family-icon {
+    font-size: 34px;
+  }
+
+  .family-card h3 {
+    font-size: 15px;
+  }
+
+  .family-card p {
+    font-size: 13px;
   }
 }
