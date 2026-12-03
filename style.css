@@ -321,12 +321,13 @@ footer {
 
 /* ADAPTACIÓN A IPHONE */
 
-@media (max-width: 600px)
-.products .producto img,
-#admin-products .producto img {
-  height: 145px;
-  min-height: 145px;
-  max-height: 145px;
+@media (max-width: 600px) {
+  .products .producto img,
+  #admin-products .producto img {
+    height: 145px;
+    min-height: 145px;
+    max-height: 145px;
+  }
 }
 
 /* FAMILIA BONIPUFF */
@@ -707,4 +708,99 @@ footer {
 
 #productos .producto p {
   line-height: 1.5;
+}
+
+/* ======================================
+   NUEVOS FILTROS Y BUSCADOR BONIPUFF
+====================================== */
+
+.catalogo-controles {
+  max-width: 900px;
+  margin: 25px auto;
+}
+
+#buscador-productos {
+  width: 100%;
+  padding: 15px 18px;
+  border: 2px solid #ead7f0;
+  border-radius: 25px;
+  background: white;
+  color: var(--text);
+  font-size: 16px;
+  outline: none;
+  box-shadow: 0 4px 12px var(--shadow);
+}
+
+#buscador-productos:focus {
+  border-color: var(--pink);
+}
+
+.filtros-catalogo {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px auto;
+}
+
+.filtro-categoria {
+  border: 2px solid #ead7f0;
+  border-radius: 25px;
+  padding: 11px 17px;
+  background: white;
+  color: var(--purple);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.filtro-categoria:hover,
+.filtro-categoria.activo {
+  background: var(--purple);
+  color: white;
+  border-color: var(--purple);
+}
+
+.mensaje-catalogo {
+  grid-column: 1 / -1;
+  padding: 30px 15px;
+  color: var(--purple);
+  font-size: 16px;
+  text-align: center;
+}
+
+#productos .producto .button {
+  margin-top: auto;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .catalogo-controles {
+    padding: 0 5px;
+  }
+
+  .filtros-catalogo {
+    gap: 7px;
+  }
+
+  .filtro-categoria {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  #buscador-productos {
+    font-size: 14px;
+  }
+
+  .products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px 2px;
+  }
+
+  #productos .producto {
+    padding: 10px;
+  }
 }
