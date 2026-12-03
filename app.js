@@ -55,7 +55,7 @@ async function mostrarProductos() {
     boton.className = "button";
     boton.textContent = "Consultar";
 
-    boton.href = "https://wa.me/56993946789?text=" +
+    boton.href = "https://wa.me/56988018038?text=" +
       encodeURIComponent("Hola, quiero consultar por " + producto.nombre);
 
     tarjeta.append(imagen, nombre, descripcion, precio, boton);
