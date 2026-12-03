@@ -692,3 +692,62 @@ footer {
   }
 }
 
+
+/* CORRECCION VISUAL DE CATEGORIAS BONIPUFF */
+
+.category-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  width: 100%;
+  max-width: 850px;
+  margin: 25px auto;
+}
+
+.category-card {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 155px;
+  padding: 18px 8px !important;
+  border-radius: 22px !important;
+  text-decoration: none !important;
+  color: #493653 !important;
+  border: 2px solid white;
+  box-shadow: 0 4px 12px rgba(80,40,100,.10);
+}
+
+.category-card span {
+  font-size: 42px;
+  text-decoration: none;
+}
+
+.category-card h3 {
+  color: #8054a8 !important;
+  font-size: 17px;
+  margin: 9px 0 5px;
+}
+
+.category-card p {
+  color: #493653 !important;
+  font-size: 12px;
+  margin: 0;
+}
+
+.plush { background: #fce4f0 !important; }
+.amigurumi { background: #eee2fa !important; }
+.pins { background: #fce9ed !important; }
+.accessories { background: #e8f5e9 !important; }
+
+@media (max-width: 600px) {
+  .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .category-card {
+    min-height: 145px;
+  }
+}
