@@ -158,8 +158,19 @@ function crearTarjeta(producto) {
       "https://placehold.co/400x400/f8d8e8/8054a8?text=BONIPUFF";
   };
 
-  const nombre = document.createElement("h3");
-  nombre.textContent = producto.nombre;
+  // NOMBRE DEL PRODUCTO
+const nombre = document.createElement("h3");
+nombre.textContent = producto.nombre;
+
+// ETIQUETA DE PRODUCTO DESTACADO
+if (producto.destacado === true) {
+  const etiqueta = document.createElement("span");
+
+  etiqueta.className = "etiqueta-destacado";
+  etiqueta.textContent = "⭐ DESTACADO";
+
+  tarjeta.appendChild(etiqueta);
+}
 
   const descripcion = document.createElement("p");
   descripcion.textContent = producto.descripcion || "";
