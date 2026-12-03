@@ -685,3 +685,26 @@ footer {
     min-height: 145px;
   }
 }
+
+/* ALINEACIÓN DE TARJETAS BONIPUFF */
+
+#productos .producto {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100%;
+}
+
+#productos .producto button {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+/* Espaciado uniforme */
+#productos .producto h3 {
+  min-height: 42px;
+}
+
+#productos .producto p {
+  line-height: 1.5;
+}
