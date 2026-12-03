@@ -1,4 +1,8 @@
 
+// ======================================
+// BONIPUFF - PANEL DE ADMINISTRACIÓN
+// ======================================
+
 const SUPABASE_URL = "https://watcryqombkuwwssurnj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ru5qJMyjw68hPiyag06N1A_3zVUQjIa";
 
@@ -8,6 +12,8 @@ const db = window.supabase.createClient(
 );
 
 const ADMIN_UID = "de8fb451-9ac5-4f99-95f5-b914585a222a";
+
+// Conservamos el almacenamiento existente de fotografías.
 const BUCKET = "Fotos-pines";
 
 const loginPanel = document.getElementById("login-panel");
@@ -19,6 +25,10 @@ function mensaje(elemento, texto) {
   elemento.textContent = texto;
 }
 
+// ======================================
+// FOTOGRAFÍAS
+// ======================================
+
 function crearNombreArchivo(archivo) {
   const extension = {
     "image/jpeg": "jpg",
@@ -26,11 +36,7 @@ function crearNombreArchivo(archivo) {
     "image/webp": "webp"
   }[archivo.type];
 
-  const id = crypto.randomUUID
-    ? crypto.randomUUID()
-    : Date.now() + "-" + Math.random().toString(36).slice(2);
-
-  return id + "." + extension;
+  return crypto.randomUUID() + "." + extension;
 }
 
 async function subirFotografia(archivo) {
@@ -40,8 +46,10 @@ async function subirFotografia(archivo) {
     "image/webp"
   ];
 
-  if (!tiposPermitidos.includes(archivo.type) ||
-      archivo.size > 5 * 1024 * 1024) {
+  if (
+    !tiposPermitidos.includes(archivo.type) ||
+    archivo.size > 5 * 1024 * 1024
+  ) {
     throw new Error("Usa JPG, PNG o WEBP de máximo 5 MB.");
   }
 
@@ -63,11 +71,15 @@ async function subirFotografia(archivo) {
   return data.publicUrl;
 }
 
-async function verificarSesion() {
-  const { data: { user } } = await db.auth.getUser();
+// ======================================
+// AUTORIZACIÓN
+// ======================================
 
-  if (!user || user.id !== ADMIN_UID) {
-    mensaje(productMessage, "Tu sesión no está autorizada.");
+async function verificarSesion() {
+  const { data: { user }, error: authError } =
+    await db.auth.getUser();
+
+  if (authError || !user || user.id !== ADMIN_UID) {
     return false;
   }
 
@@ -81,26 +93,12 @@ async function verificarSesion() {
 }
 
 async function verificarAdministrador() {
-  const { data: { user } } = await db.auth.getUser();
+  const autorizado = await verificarSesion();
 
-  if (!user || user.id !== ADMIN_UID) {
+  if (!autorizado) {
     await db.auth.signOut();
     loginPanel.hidden = false;
     adminPanel.hidden = true;
-    return false;
-  }
-
-  const { data, error } = await db
-    .from("administradores")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (error || !data) {
-    await db.auth.signOut();
-    loginPanel.hidden = false;
-    adminPanel.hidden = true;
-    mensaje(loginMessage, "No tienes permisos de administración.");
     return false;
   }
 
@@ -108,10 +106,13 @@ async function verificarAdministrador() {
   adminPanel.hidden = false;
 
   await cargarProductos();
+
   return true;
 }
 
+// ======================================
 // INICIAR SESIÓN
+// ======================================
 
 document.getElementById("login-form")
 .addEventListener("submit", async (event) => {
@@ -134,47 +135,88 @@ document.getElementById("login-form")
 
   const autorizado = await verificarAdministrador();
 
-  if (!autorizado) {
+  if (autorizado) {
+    mensaje(loginMessage, "");
+  } else {
     mensaje(loginMessage, "Acceso no autorizado.");
   }
 });
 
+// ======================================
 // CERRAR SESIÓN
+// ======================================
 
 document.getElementById("logout-button")
 .addEventListener("click", async () => {
   await db.auth.signOut();
+
   loginPanel.hidden = false;
   adminPanel.hidden = true;
+
   mensaje(loginMessage, "Sesión cerrada.");
 });
 
-// AGREGAR PRODUCTO Y FOTOGRAFÍA
+// ======================================
+// AGREGAR PRODUCTO
+// ======================================
 
 document.getElementById("product-form")
 .addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  if (!(await verificarSesion())) return;
+  if (!(await verificarSesion())) {
+    mensaje(productMessage, "Sesión no autorizada.");
+    return;
+  }
 
   mensaje(productMessage, "Guardando producto...");
 
   const nombre = document.getElementById("product-name").value.trim();
-  const descripcion = document.getElementById("product-description").value.trim();
-  const precio = Number(document.getElementById("product-price").value);
-  const categoria = document.getElementById("product-category").value.trim() || "General";
-  const stock = Number(document.getElementById("product-stock").value);
-  const archivo = document.getElementById("product-image").files[0];
 
-  if (!nombre || !Number.isInteger(precio) || precio < 0 ||
-      !Number.isInteger(stock) || stock < 0) {
+  const descripcion =
+    document.getElementById("product-description").value.trim();
+
+  const precio =
+    Number(document.getElementById("product-price").value);
+
+  const categoria =
+    document.getElementById("product-category").value;
+
+  const stock =
+    Number(document.getElementById("product-stock").value);
+
+  const tamano =
+    document.getElementById("product-size").value.trim();
+
+  const materiales =
+    document.getElementById("product-material").value.trim();
+
+  const colores =
+    document.getElementById("product-color").value.trim();
+
+  const disponibilidad =
+    document.getElementById("product-availability").value;
+
+  const personalizacion =
+    document.getElementById("product-custom").value;
+
+  const archivo =
+    document.getElementById("product-image").files[0];
+
+  if (
+    !nombre ||
+    !Number.isInteger(precio) ||
+    precio < 0 ||
+    !Number.isInteger(stock) ||
+    stock < 0
+  ) {
     mensaje(productMessage, "Revisa el nombre, precio y stock.");
     return;
   }
 
-  let imagen_url = "";
-
   try {
+    let imagen_url = "";
+
     if (archivo) {
       imagen_url = await subirFotografia(archivo);
     }
@@ -187,6 +229,11 @@ document.getElementById("product-form")
         precio,
         categoria,
         stock,
+        tamano,
+        materiales,
+        colores,
+        disponibilidad,
+        personalizacion,
         imagen_url,
         activo: true
       }]);
@@ -194,10 +241,10 @@ document.getElementById("product-form")
     if (error) throw error;
 
     document.getElementById("product-form").reset();
-    document.getElementById("product-category").value = "General";
+
     document.getElementById("product-stock").value = "0";
 
-    mensaje(productMessage, "¡Producto guardado correctamente!");
+    mensaje(productMessage, "¡Producto guardado correctamente! 💗");
 
     await cargarProductos();
 
@@ -206,11 +253,14 @@ document.getElementById("product-form")
   }
 });
 
+// ======================================
 // MOSTRAR PRODUCTOS
+// ======================================
 
 async function cargarProductos() {
   const lista = document.getElementById("admin-products");
-  lista.textContent = "Cargando...";
+
+  lista.textContent = "Cargando productos...";
 
   const { data, error } = await db
     .from("productos")
@@ -219,6 +269,7 @@ async function cargarProductos() {
 
   if (error) {
     lista.textContent = "No se pudieron cargar los productos.";
+    console.error(error);
     return;
   }
 
@@ -235,8 +286,11 @@ async function cargarProductos() {
 
     if (producto.imagen_url) {
       const imagen = document.createElement("img");
+
       imagen.src = producto.imagen_url;
       imagen.alt = producto.nombre;
+      imagen.loading = "lazy";
+
       tarjeta.appendChild(imagen);
     }
 
@@ -244,8 +298,28 @@ async function cargarProductos() {
     nombre.textContent = producto.nombre;
 
     const precio = document.createElement("p");
-    precio.textContent = "$" +
-      Number(producto.precio).toLocaleString("es-CL");
+    precio.textContent =
+      "$" + Number(producto.precio).toLocaleString("es-CL");
+
+    const categoria = document.createElement("p");
+    categoria.textContent = "Categoría: " + producto.categoria;
+
+    const tamano = document.createElement("p");
+    tamano.textContent = "Tamaño: " + (producto.tamano || "No especificado");
+
+    const materiales = document.createElement("p");
+    materiales.textContent = "Materiales: " + (producto.materiales || "No especificados");
+
+    const colores = document.createElement("p");
+    colores.textContent = "Colores: " + (producto.colores || "No especificados");
+
+    const disponibilidad = document.createElement("p");
+    disponibilidad.textContent =
+      "Disponibilidad: " + (producto.disponibilidad || "Disponible");
+
+    const personalizacion = document.createElement("p");
+    personalizacion.textContent =
+      "Personalizable: " + (producto.personalizacion || "No");
 
     const stock = document.createElement("p");
     stock.textContent = "Stock: " + producto.stock;
@@ -254,53 +328,112 @@ async function cargarProductos() {
     estado.textContent = producto.activo ? "Visible" : "Oculto";
 
     const editar = document.createElement("button");
+    editar.type = "button";
     editar.className = "button";
     editar.textContent = "Editar";
     editar.addEventListener("click", () => editarProducto(producto));
 
-    
-const ocultar = document.createElement("button");
-ocultar.className = "button";
-ocultar.textContent = producto.activo ? "Ocultar" : "Mostrar";
-ocultar.addEventListener("click", () => cambiarVisibilidad(producto));
+    const ocultar = document.createElement("button");
+    ocultar.type = "button";
+    ocultar.className = "button";
+    ocultar.textContent = producto.activo ? "Ocultar" : "Mostrar";
+    ocultar.addEventListener("click", () => cambiarVisibilidad(producto));
 
-const eliminar = document.createElement("button");
-eliminar.className = "button";
-eliminar.textContent = "Eliminar";
-eliminar.style.background = "#c04c91";
-eliminar.addEventListener("click", () => eliminarProducto(producto));
+    const eliminar = document.createElement("button");
+    eliminar.type = "button";
+    eliminar.className = "button";
+    eliminar.textContent = "Eliminar";
+    eliminar.style.background = "#c04c91";
+    eliminar.addEventListener("click", () => eliminarProducto(producto));
 
-tarjeta.append(nombre, precio, stock, estado, editar, ocultar, eliminar);
-lista.appendChild(tarjeta);
+    tarjeta.append(
+      nombre,
+      precio,
+      categoria,
+      tamano,
+      materiales,
+      colores,
+      disponibilidad,
+      personalizacion,
+      stock,
+      estado,
+      editar,
+      ocultar,
+      eliminar
+    );
 
+    lista.appendChild(tarjeta);
   });
 }
 
-// EDITAR PRODUCTO Y CAMBIAR FOTOGRAFÍA
+// ======================================
+// EDITAR PRODUCTO
+// ======================================
 
 async function editarProducto(producto) {
   if (!(await verificarSesion())) return;
 
-  const nombre = prompt("Nombre del producto:", producto.nombre);
+  const nombre = prompt("Nombre:", producto.nombre);
   if (nombre === null) return;
 
   const precioTexto = prompt("Precio CLP:", producto.precio);
   if (precioTexto === null) return;
 
-  const stockTexto = prompt("Stock disponible:", producto.stock);
+  const stockTexto = prompt("Stock:", producto.stock);
   if (stockTexto === null) return;
 
-  const descripcion = prompt("Descripción:", producto.descripcion || "");
+  const descripcion = prompt(
+    "Descripción:",
+    producto.descripcion || ""
+  );
   if (descripcion === null) return;
 
-  const categoria = prompt("Categoría:", producto.categoria || "General");
+  const categoria = prompt(
+    "Categoría:",
+    producto.categoria || "Otros"
+  );
   if (categoria === null) return;
+
+  const tamano = prompt(
+    "Tamaño aproximado:",
+    producto.tamano || ""
+  );
+  if (tamano === null) return;
+
+  const materiales = prompt(
+    "Materiales:",
+    producto.materiales || ""
+  );
+  if (materiales === null) return;
+
+  const colores = prompt(
+    "Colores:",
+    producto.colores || ""
+  );
+  if (colores === null) return;
+
+  const disponibilidad = prompt(
+    "Disponibilidad (Disponible, Por encargo, Agotado):",
+    producto.disponibilidad || "Disponible"
+  );
+  if (disponibilidad === null) return;
+
+  const personalizacion = prompt(
+    "Personalización (Sí, No o Consultar):",
+    producto.personalizacion || "No"
+  );
+  if (personalizacion === null) return;
 
   const precio = Number(precioTexto);
   const stock = Number(stockTexto);
 
-  if (!nombre.trim() || !Number.isInteger(precio) || precio < 0 ||
-      !Number.isInteger(stock) || stock < 0) {
+  if (
+    !nombre.trim() ||
+    !Number.isInteger(precio) ||
+    precio < 0 ||
+    !Number.isInteger(stock) ||
+    stock < 0
+  ) {
     alert("Revisa el nombre, precio y stock.");
     return;
   }
@@ -308,7 +441,7 @@ async function editarProducto(producto) {
   let imagen_url = producto.imagen_url || "";
 
   const cambiarImagen = confirm(
-    "¿Quieres seleccionar una nueva fotografía para este producto?"
+    "¿Quieres cambiar la fotografía del producto?"
   );
 
   if (cambiarImagen) {
@@ -316,19 +449,19 @@ async function editarProducto(producto) {
     selector.type = "file";
     selector.accept = "image/jpeg,image/png,image/webp";
 
-    selector.click();
-
     const archivo = await new Promise(resolve => {
       selector.addEventListener("change", () => {
         resolve(selector.files[0] || null);
       }, { once: true });
+
+      selector.click();
     });
 
     if (archivo) {
       try {
         imagen_url = await subirFotografia(archivo);
       } catch (error) {
-        alert("Error al subir la fotografía: " + error.message);
+        alert("Error al subir fotografía: " + error.message);
         return;
       }
     }
@@ -341,7 +474,12 @@ async function editarProducto(producto) {
       precio,
       stock,
       descripcion,
-      categoria: categoria.trim() || "General",
+      categoria: categoria.trim() || "Otros",
+      tamano: tamano.trim(),
+      materiales: materiales.trim(),
+      colores: colores.trim(),
+      disponibilidad: disponibilidad.trim(),
+      personalizacion: personalizacion.trim(),
       imagen_url
     })
     .eq("id", producto.id);
@@ -351,11 +489,14 @@ async function editarProducto(producto) {
     return;
   }
 
-  alert("Producto actualizado correctamente.");
+  alert("¡Producto actualizado correctamente! 💗");
+
   await cargarProductos();
 }
 
-// OCULTAR Y MOSTRAR PRODUCTOS
+// ======================================
+// MOSTRAR / OCULTAR PRODUCTOS
+// ======================================
 
 async function cambiarVisibilidad(producto) {
   if (!(await verificarSesion())) return;
@@ -375,69 +516,45 @@ async function cambiarVisibilidad(producto) {
   await cargarProductos();
 }
 
-/* ELIMINAR PRODUCTO */
-
+// ======================================
+// ELIMINAR PRODUCTOS
+// ======================================
 
 async function eliminarProducto(producto) {
-  try {
-    if (!(await verificarSesion())) {
-      alert("Tu sesión no está autorizada.");
-      return;
-    }
+  if (!(await verificarSesion())) return;
 
-    const confirmar = window.confirm(
-      '¿Eliminar definitivamente "' +
-      producto.nombre + '"?'
-    );
+  const confirmar = confirm(
+    '¿Eliminar definitivamente "' + producto.nombre + '"?'
+  );
 
-    if (!confirmar) return;
+  if (!confirmar) return;
 
-    mensaje(productMessage, "Eliminando producto...");
+  mensaje(productMessage, "Eliminando producto...");
 
-    const { data, error } = await db
-      .from("productos")
-      .delete()
-      .eq("id", producto.id)
-      .select("id");
+  const { data, error } = await db
+    .from("productos")
+    .delete()
+    .eq("id", producto.id)
+    .select("id");
 
-    if (error) throw error;
-
-    if (!data || data.length === 0) {
-      mensaje(
-        productMessage,
-        "No se eliminó. Revisa los permisos de Supabase."
-      );
-      alert("Supabase no permitió eliminar el producto.");
-      return;
-    }
-
-    mensaje(productMessage, "¡Producto eliminado correctamente!");
-    await cargarProductos();
-
-  } catch (error) {
+  if (error) {
     mensaje(productMessage, "Error: " + error.message);
-    alert("Error al eliminar: " + error.message);
+    return;
   }
+
+  if (!data || data.length === 0) {
+    mensaje(productMessage, "No se pudo eliminar. Revisa los permisos.");
+    return;
+  }
+
+  mensaje(productMessage, "Producto eliminado correctamente.");
+
+  await cargarProductos();
 }
 
-const eliminar = document.createElement("button");
-eliminar.type = "button";
-eliminar.className = "button";
-eliminar.textContent = "Eliminar";
-
-
-eliminar.type = "button";
-eliminar.addEventListener("click", async (event) => {
-  event.preventDefault();
-  event.stopPropagation();
-  await eliminarProducto(producto);
-});
-
-tarjeta.append(nombre, precio, stock, estado, editar, ocultar, eliminar);
-lista.appendChild(tarjeta);
-
-
+// ======================================
 // CONTROL DE SESIÓN
+// ======================================
 
 db.auth.onAuthStateChange((event) => {
   if (event === "SIGNED_OUT") {
@@ -445,5 +562,7 @@ db.auth.onAuthStateChange((event) => {
     adminPanel.hidden = true;
   }
 });
+
+// COMPROBAR SESIÓN AL ABRIR
 
 verificarAdministrador();
