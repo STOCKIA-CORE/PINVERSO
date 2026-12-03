@@ -1,10 +1,13 @@
 
 :root {
-  --purple: #8054a8;
-  --pink: #f4a6c5;
-  --light: #fff5fa;
+  --purple: #9874bd;
+  --pink: #f3a9c9;
+  --light: #fff7fb;
   --white: #ffffff;
-  --text: #493653;
+  --text: #51415c;
+  --mint: #c8e9d8;
+  --cream: #fff0d9;
+  --shadow: rgba(110, 75, 130, 0.12);
 }
 
 * {
@@ -17,28 +20,30 @@ html {
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
+  font-family: "Trebuchet MS", Arial, sans-serif;
   background: var(--light);
   color: var(--text);
 }
 
-/* ENCABEZADO */
+/* ENCABEZADO BONIPUFF */
 
 .header {
   text-align: center;
-  padding: 30px 15px;
-  background: var(--purple);
+  padding: 35px 15px;
+  background: linear-gradient(135deg, #a98acb, #e9b6d1);
   color: white;
 }
 
 .header h1 {
-  font-size: 38px;
+  font-size: 40px;
   margin: 0;
-  letter-spacing: 3px;
+  letter-spacing: 4px;
+  text-shadow: 2px 3px 5px rgba(70, 40, 80, 0.15);
 }
 
 .header p {
   margin-bottom: 0;
+  font-size: 15px;
 }
 
 /* NAVEGACIÓN */
@@ -46,79 +51,102 @@ body {
 nav {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 25px;
-  padding: 16px;
+  padding: 17px 10px;
   background: white;
   flex-wrap: wrap;
+  box-shadow: 0 3px 12px var(--shadow);
 }
 
 nav a {
   color: var(--purple);
   text-decoration: none;
   font-weight: bold;
+  font-size: 14px;
+}
+
+nav a:hover {
+  color: #d77ca9;
 }
 
 /* PORTADA */
 
 .hero {
   text-align: center;
-  padding: 75px 20px;
-  background: linear-gradient(135deg, #f8c7dc, #e6d4fa);
+  padding: 85px 20px;
+  background:
+    radial-gradient(circle at 10% 20%, #ffffff 0 3px, transparent 4px),
+    radial-gradient(circle at 85% 70%, #ffffff 0 4px, transparent 5px),
+    linear-gradient(135deg, #f9c9dc, #e9d9fa, #d9f0e5);
 }
 
 .hero h2 {
-  font-size: 30px;
+  font-size: 32px;
+  color: #76518f;
 }
 
 .hero p {
   font-size: 17px;
+  line-height: 1.7;
+  max-width: 650px;
+  margin: 15px auto 25px;
 }
+
+/* BOTONES GENERALES */
 
 .button {
   display: inline-block;
   background: var(--purple);
   color: white;
-  padding: 13px 22px;
-  border-radius: 25px;
+  padding: 14px 24px;
+  border-radius: 30px;
   text-decoration: none;
   margin: 10px 5px;
   font-weight: bold;
+  box-shadow: 0 4px 10px var(--shadow);
+  transition: 0.2s;
 }
 
 .button:hover {
   opacity: 0.85;
+  transform: translateY(-2px);
 }
 
 /* SECCIONES */
 
 .section {
-  padding: 45px 20px;
+  padding: 50px 20px;
   text-align: center;
 }
 
 .section h2 {
   color: var(--purple);
-  font-size: 27px;
+  font-size: 28px;
 }
+
+.section > p {
+  line-height: 1.6;
+}
+
+/* CATÁLOGO */
 
 .products {
-  background: white;
-  padding: 30px 15px;
-  border-radius: 18px;
-  max-width: 900px;
+  background: transparent;
+  padding: 20px 10px;
+  max-width: 1000px;
   margin: 20px auto;
 }
-
-/* CATÁLOGO Y ADMINISTRADOR */
 
 .products,
 #admin-products {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
   align-items: stretch;
 }
+
+/* TARJETAS DE PRODUCTOS */
 
 .products .producto,
 #admin-products .producto {
@@ -129,12 +157,18 @@ nav a {
   flex-direction: column;
   align-items: center;
   background: white;
-  border: 1px solid #f0e3f3;
-  border-radius: 20px;
-  padding: 12px;
-  box-shadow: 0 3px 12px rgba(80,40,100,0.08);
+  border: 1px solid #f2dfed;
+  border-radius: 22px;
+  padding: 15px;
+  box-shadow: 0 5px 16px var(--shadow);
   text-align: center;
   overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.products .producto:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(110, 75, 130, 0.18);
 }
 
 /* FOTOGRAFÍAS */
@@ -143,14 +177,14 @@ nav a {
 #admin-products .producto img {
   display: block;
   width: 100%;
-  height: 110px;
-  min-height: 110px;
-  max-height: 110px;
+  height: 150px;
+  min-height: 150px;
+  max-height: 150px;
   object-fit: contain;
   object-position: center;
-  margin: 0 auto 10px;
-  background: #fff5fa;
-  border-radius: 12px;
+  margin: 0 auto 12px;
+  background: #fff7fb;
+  border-radius: 15px;
 }
 
 /* TEXTOS */
@@ -165,6 +199,7 @@ nav a {
 .producto p {
   font-size: 15px;
   margin: 8px 0;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -173,42 +208,44 @@ nav a {
 .producto button {
   border: none;
   cursor: pointer;
-  background: var(--purple);
-  color: white;
-  padding: 10px 15px;
-  border-radius: 20px;
+  background: var(--pink);
+  color: #663c60;
+  padding: 11px 16px;
+  border-radius: 25px;
   margin: 5px;
   font-weight: bold;
 }
 
 .producto button:hover {
-  opacity: 0.85;
+  background: var(--purple);
+  color: white;
 }
 
 /* CONTACTO */
 
 .contact {
-  background: #f4e5f3;
+  background: linear-gradient(135deg, #f5e3f3, #e5f3e9);
 }
 
 .instagram {
-  background: #c04c91;
+  background: #c45d9a;
+  color: white;
 }
 
 /* PIE DE PÁGINA */
 
 footer {
   text-align: center;
-  background: var(--purple);
+  background: linear-gradient(135deg, #9874bd, #bd91b9);
   color: white;
-  padding: 20px;
+  padding: 25px 15px;
   font-size: 13px;
 }
 
 /* ADMINISTRACIÓN */
 
 .admin-page {
-  background: #f8f3fa;
+  background: #fff7fb;
 }
 
 .admin-container {
@@ -222,8 +259,8 @@ footer {
   background: white;
   padding: 24px;
   margin-bottom: 22px;
-  border-radius: 18px;
-  box-shadow: 0 4px 15px rgba(80,40,100,0.08);
+  border-radius: 20px;
+  box-shadow: 0 4px 15px var(--shadow);
 }
 
 .admin-card h2 {
@@ -243,8 +280,8 @@ footer {
   width: 100%;
   padding: 13px;
   margin-top: 7px;
-  border: 1px solid #ddd0e8;
-  border-radius: 10px;
+  border: 1px solid #e3d3eb;
+  border-radius: 12px;
   font-size: 16px;
 }
 
@@ -271,26 +308,55 @@ footer {
   display: none !important;
 }
 
+/* TABLETS Y PANTALLAS MEDIANAS */
+
+@media (max-width: 850px) {
+  .products,
+  #admin-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* ADAPTACIÓN A IPHONE */
 
 @media (max-width: 600px) {
+  .header {
+    padding: 28px 12px;
+  }
+
   .header h1 {
-    font-size: 30px;
+    font-size: 32px;
+  }
+
+  nav {
+    gap: 18px;
   }
 
   .hero {
-    padding: 50px 15px;
+    padding: 55px 15px;
   }
 
   .hero h2 {
     font-size: 25px;
   }
 
+  .hero p {
+    font-size: 15px;
+  }
+
+  .section {
+    padding: 35px 12px;
+  }
+
+  .section h2 {
+    font-size: 24px;
+  }
+
   .products,
   #admin-products {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    padding: 12px;
+    gap: 11px;
+    padding: 10px;
   }
 
   .products .producto,
@@ -301,9 +367,9 @@ footer {
 
   .products .producto img,
   #admin-products .producto img {
-    height: 95px;
-    min-height: 95px;
-    max-height: 95px;
+    height: 110px;
+    min-height: 110px;
+    max-height: 110px;
   }
 
   .producto h3 {
@@ -316,7 +382,7 @@ footer {
 
   .producto button {
     font-size: 12px;
-    padding: 9px 10px;
+    padding: 9px 11px;
   }
 
   .admin-container {
@@ -325,44 +391,5 @@ footer {
 
   .admin-card {
     padding: 16px;
-  }
-}
-
-/* PINVERSO - Ajuste definitivo de fotografías */
-
-/* Catálogo público */
-#productos .producto img {
-  width: 100% !important;
-  height: 100px !important;
-  object-fit: contain !important;
-  display: block;
-  margin: 0 auto 12px;
-  border-radius: 14px;
-}
-
-/* Administrador */
-#admin-products .producto img {
-  width: 100% !important;
-  height: 100px !important;
-  object-fit: contain !important;
-  display: block;
-  margin: 0 auto 12px;
-  border-radius: 14px;
-}
-
-/* Tarjetas */
-#productos .producto,
-#admin-products .producto {
-  min-width: 0;
-  overflow: hidden;
-  padding: 14px;
-  border-radius: 20px;
-}
-
-/* Adaptación a celulares */
-@media (max-width: 600px) {
-  #productos .producto img,
-  #admin-products .producto img {
-    height: 90px !important;
   }
 }
