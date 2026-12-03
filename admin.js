@@ -313,11 +313,9 @@ async function cargarProductos() {
 
     if (producto.imagen_url) {
       const imagen = document.createElement("img");
-
       imagen.src = producto.imagen_url;
       imagen.alt = producto.nombre;
       imagen.loading = "lazy";
-
       tarjeta.appendChild(imagen);
     }
 
@@ -341,12 +339,10 @@ async function cargarProductos() {
     colores.textContent = "Colores: " + (producto.colores || "No especificados");
 
     const disponibilidad = document.createElement("p");
-    disponibilidad.textContent =
-      "Disponibilidad: " + (producto.disponibilidad || "Disponible");
+    disponibilidad.textContent = "Disponibilidad: " + (producto.disponibilidad || "Disponible");
 
     const personalizacion = document.createElement("p");
-    personalizacion.textContent =
-      "Personalizable: " + (producto.personalizacion || "No");
+    personalizacion.textContent = "Personalizable: " + (producto.personalizacion || "No");
 
     const stock = document.createElement("p");
     stock.textContent = "Stock: " + producto.stock;
@@ -354,48 +350,46 @@ async function cargarProductos() {
     const estado = document.createElement("p");
     estado.textContent = producto.activo ? "Visible" : "Oculto";
 
+    // BOTÓN EDITAR
     const editar = document.createElement("button");
     editar.type = "button";
     editar.className = "button";
     editar.textContent = "Editar";
     editar.addEventListener("click", () => editarProducto(producto));
 
-    
-const cambiarFoto = document.createElement("button");
-cambiarFoto.type = "button";
-cambiarFoto.className = "button";
-cambiarFoto.textContent = "Cambiar fotografía";
+    // BOTÓN CAMBIAR FOTOGRAFÍA
+    const cambiarFoto = document.createElement("button");
+    cambiarFoto.type = "button";
+    cambiarFoto.className = "button";
+    cambiarFoto.textContent = "Cambiar fotografía";
 
-const selectorFoto = document.createElement("input");
-selectorFoto.type = "file";
-selectorFoto.accept = "image/jpeg,image/png,image/webp";
-selectorFoto.style.position = "absolute";
-selectorFoto.style.width = "1px";
-selectorFoto.style.height = "1px";
-selectorFoto.style.opacity = "0";
+    const selectorFoto = document.createElement("input");
+    selectorFoto.type = "file";
+    selectorFoto.accept = "image/jpeg,image/png,image/webp";
+    selectorFoto.hidden = true;
 
-tarjeta.appendChild(selectorFoto);
+    cambiarFoto.addEventListener("click", () => {
+      selectorFoto.click();
+    });
 
-cambiarFoto.addEventListener("click", () => {
-  selectorFoto.click();
-});
+    selectorFoto.addEventListener("change", async () => {
+      const archivo = selectorFoto.files[0];
 
-selectorFoto.addEventListener("change", async () => {
-  const archivo = selectorFoto.files[0];
+      if (archivo) {
+        await cambiarFotografia(producto, archivo);
+      }
 
-  if (archivo) {
-    await cambiarFotografia(producto, archivo);
-  }
+      selectorFoto.value = "";
+    });
 
-  selectorFoto.value = "";
-});
-
+    // BOTÓN OCULTAR
     const ocultar = document.createElement("button");
     ocultar.type = "button";
     ocultar.className = "button";
     ocultar.textContent = producto.activo ? "Ocultar" : "Mostrar";
     ocultar.addEventListener("click", () => cambiarVisibilidad(producto));
 
+    // BOTÓN ELIMINAR
     const eliminar = document.createElement("button");
     eliminar.type = "button";
     eliminar.className = "button";
@@ -415,7 +409,8 @@ selectorFoto.addEventListener("change", async () => {
       stock,
       estado,
       editar,
-      cambiarfoto,
+      cambiarFoto,
+      selectorFoto,
       ocultar,
       eliminar
     );
@@ -423,6 +418,7 @@ selectorFoto.addEventListener("change", async () => {
     lista.appendChild(tarjeta);
   });
 }
+
 
 // ======================================
 // EDITAR PRODUCTO
@@ -498,7 +494,6 @@ async function editarProducto(producto) {
 
   let imagen_url = producto.imagen_url || "";
 
-  const imagen_url = producto.imagen_url || "";
   const { error } = await db
     .from("productos")
     .update({
