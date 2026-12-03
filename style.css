@@ -460,3 +460,27 @@ footer {
     font-size: 13px;
   }
 }
+/* ILUSTRACIÓN FAMILIA BONIPUFF */
+
+.family {
+  background: linear-gradient(
+    135deg,
+    #fff4fa,
+    #f1e8ff,
+    #effbf3
+  );
+}
+
+.family-illustration {
+  max-width: 850px;
+  margin: 25px auto;
+  padding: 12px;
+}
+
+.family-illustration img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 25px;
+  box-shadow: 0 6px 20px rgba(110,75,130,0.12);
+}
