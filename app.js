@@ -15,7 +15,7 @@ const db = window.supabase.createClient(
 const contenedor = document.getElementById("productos");
 const buscador = document.getElementById("buscador-productos");
 const filtros = document.getElementById("filtros-catalogo");
-
+const contenedorDestacados = document.getElementById("productos-destacados");
 const WHATSAPP = "56988018038";
 
 let productos = [];
@@ -304,7 +304,43 @@ document.querySelectorAll(".category-card").forEach(tarjeta => {
     mostrarProductos();
   });
 });
+// ======================================
+// FAVORITOS BONIPUFF
+// ======================================
 
+function mostrarDestacados() {
+
+  if (!contenedorDestacados) return;
+
+  contenedorDestacados.replaceChildren();
+
+  const favoritos = productos.filter(
+    producto => producto.destacado === true
+  );
+
+  if (!favoritos.length) {
+
+    const mensaje = document.createElement("p");
+
+    mensaje.className = "mensaje-catalogo";
+
+    mensaje.textContent =
+      "Pronto tendremos nuevos favoritos BONIPUFF. 💗";
+
+    contenedorDestacados.appendChild(mensaje);
+
+    return;
+  }
+
+  favoritos.forEach(producto => {
+
+    contenedorDestacados.appendChild(
+      crearTarjeta(producto)
+    );
+
+  });
+
+}
 // ======================================
 // CARGAR PRODUCTOS DESDE SUPABASE
 // ======================================
@@ -326,9 +362,11 @@ async function cargarCatalogo() {
     return;
   }
 
-  productos = data || [];
+ productos = data || [];
 
-  mostrarProductos();
+mostrarDestacados();
+
+mostrarProductos();
 }
 
 // ======================================
