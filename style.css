@@ -1,7 +1,12 @@
 
+/* ======================================
+   BONIPUFF - DISEÑO GENERAL
+====================================== */
+
 :root {
   --purple: #9874bd;
   --pink: #f3a9c9;
+  --pink-dark: #c45d9a;
   --light: #fff7fb;
   --white: #ffffff;
   --text: #51415c;
@@ -16,6 +21,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 20px;
 }
 
 body {
@@ -25,11 +31,17 @@ body {
   color: var(--text);
 }
 
-/* ENCABEZADO BONIPUFF */
+img {
+  max-width: 100%;
+}
+
+/* ======================================
+   ENCABEZADO
+====================================== */
 
 .header {
   text-align: center;
-  padding: 35px 15px;
+  padding: 30px 15px;
   background: linear-gradient(135deg, #a98acb, #e9b6d1);
   color: white;
 }
@@ -38,7 +50,7 @@ body {
   font-size: 40px;
   margin: 0;
   letter-spacing: 4px;
-  text-shadow: 2px 3px 5px rgba(70, 40, 80, 0.15);
+  text-shadow: 2px 3px 5px rgba(70,40,80,.15);
 }
 
 .header p {
@@ -46,17 +58,21 @@ body {
   font-size: 15px;
 }
 
-/* NAVEGACIÓN */
+/* ======================================
+   MENÚ
+====================================== */
 
 nav {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 25px;
-  padding: 17px 10px;
+  padding: 16px 10px;
   background: white;
   flex-wrap: wrap;
   box-shadow: 0 3px 12px var(--shadow);
+  position: relative;
+  z-index: 2;
 }
 
 nav a {
@@ -67,370 +83,22 @@ nav a {
 }
 
 nav a:hover {
-  color: #d77ca9;
+  color: var(--pink-dark);
 }
 
-/* PORTADA */
+/* ======================================
+   PORTADA
+====================================== */
 
 .hero {
-  text-align: center;
-  padding: 85px 20px;
-  background:
-    radial-gradient(circle at 10% 20%, #ffffff 0 3px, transparent 4px),
-    radial-gradient(circle at 85% 70%, #ffffff 0 4px, transparent 5px),
-    linear-gradient(135deg, #f9c9dc, #e9d9fa, #d9f0e5);
-}
-
-.hero h2 {
-  font-size: 32px;
-  color: #76518f;
-}
-
-.hero p {
-  font-size: 17px;
-  line-height: 1.7;
-  max-width: 650px;
-  margin: 15px auto 25px;
-}
-
-/* BOTONES GENERALES */
-
-.button {
-  display: inline-block;
-  background: var(--purple);
-  color: white;
-  padding: 14px 24px;
-  border-radius: 30px;
-  text-decoration: none;
-  margin: 10px 5px;
-  font-weight: bold;
-  box-shadow: 0 4px 10px var(--shadow);
-  transition: 0.2s;
-}
-
-.button:hover {
-  opacity: 0.85;
-  transform: translateY(-2px);
-}
-
-/* SECCIONES */
-
-.section {
-  padding: 50px 20px;
-  text-align: center;
-}
-
-.section h2 {
-  color: var(--purple);
-  font-size: 28px;
-}
-
-.section > p {
-  line-height: 1.6;
-}
-
-/* CATÁLOGO */
-
-.products {
-  background: transparent;
-  padding: 20px 10px;
-  max-width: 1000px;
-  margin: 20px auto;
-}
-
-.products,
-#admin-products {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  align-items: stretch;
-}
-
-/* TARJETAS DE PRODUCTOS */
-
-.products .producto,
-#admin-products .producto {
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: white;
-  border: 1px solid #f2dfed;
-  border-radius: 22px;
-  padding: 15px;
-  box-shadow: 0 5px 16px var(--shadow);
-  text-align: center;
-  overflow: hidden;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.products .producto:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(110, 75, 130, 0.18);
-}
-
-/* FOTOGRAFÍAS BONIPUFF */
-
-.products .producto img,
-#admin-products .producto img {
-  display: block;
-  width: 100%;
-  height: 180px;
-  min-height: 180px;
-  max-height: 180px;
-  object-fit: contain;
-  object-position: center;
-  padding: 5px;
-  margin: 0 auto 12px;
-  background: #fff7fb;
-  border-radius: 16px;
-}
-
-/* TEXTOS */
-
-.producto h3 {
-  color: var(--purple);
-  font-size: 18px;
-  margin: 10px 0;
-  overflow-wrap: anywhere;
-}
-
-.producto p {
-  font-size: 15px;
-
-  margin: 8px 0;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-/* BOTONES DE PRODUCTOS */
-
-.producto button {
-  border: none;
-  cursor: pointer;
-  background: var(--pink);
-  color: #663c60;
-  padding: 11px 16px;
-  border-radius: 25px;
-  margin: 5px;
-  font-weight: bold;
-}
-
-.producto button:hover {
-  background: var(--purple);
-  color: white;
-}
-
-/* CONTACTO */
-
-.contact {
-  background: linear-gradient(135deg, #f5e3f3, #e5f3e9);
-}
-
-.instagram {
-  background: #c45d9a;
-  color: white;
-}
-
-/* PIE DE PÁGINA */
-
-footer {
-  text-align: center;
-  background: linear-gradient(135deg, #9874bd, #bd91b9);
-  color: white;
-  padding: 25px 15px;
-  font-size: 13px;
-}
-
-/* ADMINISTRACIÓN */
-
-.admin-page {
-  background: #fff7fb;
-}
-
-.admin-container {
-  width: 100%;
-  max-width: 850px;
-  margin: 25px auto;
-  padding: 15px;
-}
-
-.admin-card {
-  background: white;
-  padding: 24px;
-  margin-bottom: 22px;
-  border-radius: 20px;
-  box-shadow: 0 4px 15px var(--shadow);
-}
-
-.admin-card h2 {
-  color: var(--purple);
-}
-
-.admin-card label {
-  display: block;
-  text-align: left;
-  margin-top: 15px;
-  font-weight: bold;
-}
-
-.admin-card input,
-.admin-card textarea {
-  display: block;
-  width: 100%;
-  padding: 13px;
-  margin-top: 7px;
-  border: 1px solid #e3d3eb;
-  border-radius: 12px;
-  font-size: 16px;
-}
-
-.admin-card textarea {
-  min-height: 90px;
-}
-
-.admin-card button {
-  border: none;
-  cursor: pointer;
-}
-
-.admin-card form .button {
-  width: 100%;
-  margin: 20px 0 0;
-}
-
-#admin-products {
-  width: 100%;
-  margin-top: 15px;
-}
-
-[hidden] {
-  display: none !important;
-}
-
-/* TABLETS Y PANTALLAS MEDIANAS */
-
-@media (max-width: 850px) {
-  .products,
-  #admin-products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* ADAPTACIÓN A IPHONE */
-
-@media (max-width: 600px) {
-  .products .producto img,
-  #admin-products .producto img {
-    height: 145px;
-    min-height: 145px;
-    max-height: 145px;
-  }
-}
-
-/* FAMILIA BONIPUFF */
-
-.family {
-  background: linear-gradient(135deg, #fff5fb, #f3f8ff, #f0fff6);
-}
-
-.family-grid {
-  max-width: 1000px;
-  margin: 25px auto 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.family-card {
-  background: white;
-  border-radius: 22px;
-  padding: 20px 14px;
-  box-shadow: 0 5px 16px rgba(110, 75, 130, 0.12);
-  border: 1px solid #f0e4f3;
-}
-
-.family-icon {
-  font-size: 42px;
-  margin-bottom: 10px;
-}
-
-.family-card h3 {
-  margin: 8px 0;
-  color: var(--purple);
-  font-size: 18px;
-}
-
-.family-card p {
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-@media (max-width: 850px) {
-  .family-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .family-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .family-card {
-    padding: 16px 10px;
-  }
-
-  .family-icon {
-    font-size: 34px;
-  }
-
-  .family-card h3 {
-    font-size: 15px;
-  }
-
-  .family-card p {
-    font-size: 13px;
-  }
-}
-/* ILUSTRACIÓN FAMILIA BONIPUFF */
-
-.family {
-  background: linear-gradient(
-    135deg,
-    #fff4fa,
-    #f1e8ff,
-    #effbf3
-  );
-}
-
-.family-illustration {
-  max-width: 850px;
-  margin: 25px auto;
-  padding: 12px;
-}
-
-.family-illustration img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 25px;
-  box-shadow: 0 6px 20px rgba(110,75,130,0.12);
-}
-
-/* NUEVA PORTADA BONIPUFF */
-
-.hero {
-  padding: 35px 25px;
+  padding: 45px 20px;
   background: linear-gradient(
     120deg,
     #ffc9df,
     #ead1fa,
     #ffe5ed
   );
+  text-align: center;
 }
 
 .hero-content {
@@ -439,7 +107,7 @@ footer {
   display: grid;
   grid-template-columns: 1fr 1.15fr;
   align-items: center;
-  gap: 20px;
+  gap: 25px;
 }
 
 .hero-text h2 {
@@ -460,113 +128,54 @@ footer {
   border-radius: 25px;
 }
 
-@media (max-width: 600px) {
-  .hero {
-    padding: 30px 15px;
-  }
+/* ======================================
+   BOTONES
+====================================== */
 
-  .hero-content {
-    grid-template-columns: 1fr;
-    gap: 15px;
-  }
-
-  .hero-text h2 {
-    font-size: 30px;
-  }
-
-  .hero-text p {
-    font-size: 16px;
-  }
-
-  .hero-mascots img {
-    border-radius: 20px;
-  }
+.button {
+  display: inline-block;
+  background: var(--purple);
+  color: white;
+  padding: 14px 24px;
+  border-radius: 30px;
+  text-decoration: none;
+  margin: 10px 5px;
+  font-weight: bold;
+  text-align: center;
+  box-shadow: 0 4px 10px var(--shadow);
+  transition: .2s;
 }
 
-/* AJUSTES BONIPUFF PARA IPHONE */
-
-@media (max-width: 600px) {
-
-  /* Encabezado más compacto */
-  .header {
-    padding: 20px 10px;
-  }
-
-  .header h1 {
-    font-size: 30px;
-    letter-spacing: 3px;
-  }
-
-  .header p {
-    font-size: 13px;
-  }
-
-  /* Menú en una sola línea */
-  nav {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    gap: 20px;
-    padding: 15px 14px;
-    overflow-x: auto;
-    white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  nav a {
-    flex-shrink: 0;
-    font-size: 13px;
-  }
-
-  /* Portada más compacta */
-  .hero {
-    padding: 28px 15px;
-  }
-
-  .hero-content {
-    gap: 12px;
-  }
-
-  .hero-text h2 {
-    font-size: 28px;
-    margin: 8px 0 15px;
-  }
-
-  .hero-text p {
-    font-size: 15px;
-    margin: 10px auto 18px;
-  }
-
-  .hero .button {
-    font-size: 14px;
-    padding: 12px 18px;
-  }
-
-  /* Mascotas */
-  .hero-mascots img {
-    width: 100%;
-    height: auto;
-    border-radius: 18px;
-  }
+.button:hover {
+  opacity: .88;
+  transform: translateY(-2px);
 }
 
-/* MENÚ BONIPUFF COMPACTO */
-
-@media (max-width: 600px) {
-  nav {
-    justify-content: space-between;
-    gap: 6px;
-    padding: 13px 8px;
-    overflow-x: auto;
-  }
-
-  nav a {
-    font-size: 11px;
-    flex-shrink: 0;
-  }
+.instagram {
+  background: #c45d9a;
 }
 
-/* CATEGORÍAS BONIPUFF */
+/* ======================================
+   SECCIONES
+====================================== */
+
+.section {
+  padding: 50px 20px;
+  text-align: center;
+}
+
+.section h2 {
+  color: var(--purple);
+  font-size: 28px;
+}
+
+.section > p {
+  line-height: 1.6;
+}
+
+/* ======================================
+   CATEGORÍAS
+====================================== */
 
 .categories {
   background: #fff9fc;
@@ -585,17 +194,18 @@ footer {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 22px 10px;
+  min-height: 155px;
+  padding: 20px 10px;
   border-radius: 22px;
   text-decoration: none;
   color: #493653;
   border: 2px solid white;
-  box-shadow: 0 4px 12px rgba(80,40,100,.08);
+  box-shadow: 0 4px 12px var(--shadow);
   transition: transform .2s;
 }
 
-.category-card:active {
-  transform: scale(.97);
+.category-card:hover {
+  transform: translateY(-4px);
 }
 
 .category-card span {
@@ -612,106 +222,79 @@ footer {
   margin: 0;
 }
 
-.plush { background: #fce4f0; }
-.amigurumi { background: #eee2fa; }
-.pins { background: #fce9ed; }
-.accessories { background: #e8f5e9; }
-
-@media (max-width: 600px) {
-  .category-grid {
-    gap: 10px;
-  }
-
-  .category-card {
-    padding: 18px 6px;
-  }
+.plush {
+  background: #fce4f0;
 }
 
-
-/* CORRECCION VISUAL DE CATEGORIAS BONIPUFF */
-
-.category-grid {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 14px !important;
-  width: 100%;
-  max-width: 850px;
-  margin: 25px auto;
+.amigurumi {
+  background: #eee2fa;
 }
 
-.category-card {
-  display: flex !important;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 155px;
-  padding: 18px 8px !important;
-  border-radius: 22px !important;
-  text-decoration: none !important;
-  color: #493653 !important;
-  border: 2px solid white;
-  box-shadow: 0 4px 12px rgba(80,40,100,.10);
+.pins {
+  background: #fce9ed;
 }
 
-.category-card span {
-  font-size: 42px;
-  text-decoration: none;
-}
-
-.category-card h3 {
-  color: #8054a8 !important;
-  font-size: 17px;
-  margin: 9px 0 5px;
-}
-
-.category-card p {
-  color: #493653 !important;
-  font-size: 12px;
-  margin: 0;
-}
-
-.plush { background: #fce4f0 !important; }
-.amigurumi { background: #eee2fa !important; }
-.pins { background: #fce9ed !important; }
-.accessories { background: #e8f5e9 !important; }
-
-@media (max-width: 600px) {
-  .category-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
-  }
-
-  .category-card {
-    min-height: 145px;
-  }
-}
-
-/* ALINEACIÓN DE TARJETAS BONIPUFF */
-
-#productos .producto {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 100%;
-}
-
-#productos .producto button {
-  margin-top: auto;
-  flex-shrink: 0;
-}
-
-/* Espaciado uniforme */
-#productos .producto h3 {
-  min-height: 42px;
-}
-
-#productos .producto p {
-  line-height: 1.5;
+.accessories {
+  background: #e8f5e9;
 }
 
 /* ======================================
-   NUEVOS FILTROS Y BUSCADOR BONIPUFF
+   PROMOCIÓN DE PINES
+====================================== */
+
+.promo-pines {
+  padding: 35px 18px;
+  margin: 25px auto;
+  max-width: 850px;
+  border-radius: 30px;
+  background: linear-gradient(
+    135deg,
+    #ffe0ed,
+    #eee0fa,
+    #fff0d9
+  );
+  border: 2px solid white;
+  box-shadow: 0 6px 20px var(--shadow);
+  text-align: center;
+}
+
+.promo-contenido {
+  max-width: 600px;
+  margin: auto;
+}
+
+.promo-emoji {
+  font-size: 42px;
+}
+
+.promo-pines h2 {
+  color: var(--purple);
+  font-size: 27px;
+}
+
+.promo-precio {
+  color: var(--pink-dark);
+  font-size: 30px;
+  font-weight: bold;
+  margin: 18px 0;
+}
+
+.promo-individual {
+  color: #76518f;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.promo-pines p {
+  line-height: 1.6;
+}
+
+.promo-pines .button {
+  background: var(--pink-dark);
+}
+
+/* ======================================
+   BUSCADOR Y FILTROS
 ====================================== */
 
 .catalogo-controles {
@@ -753,7 +336,7 @@ footer {
   font-size: 14px;
   font-weight: bold;
   cursor: pointer;
-  transition: 0.2s;
+  transition: .2s;
 }
 
 .filtro-categoria:hover,
@@ -763,121 +346,34 @@ footer {
   border-color: var(--purple);
 }
 
-.mensaje-catalogo {
-  grid-column: 1 / -1;
-  padding: 30px 15px;
-  color: var(--purple);
-  font-size: 16px;
-  text-align: center;
-}
-
-#productos .producto .button {
-  margin-top: auto;
-  font-size: 13px;
-}
-
-@media (max-width: 600px) {
-  .catalogo-controles {
-    padding: 0 5px;
-  }
-
-  .filtros-catalogo {
-    gap: 7px;
-  }
-
-  .filtro-categoria {
-    padding: 10px 12px;
-    font-size: 12px;
-  }
-
-  #buscador-productos {
-    font-size: 14px;
-  }
-
-  .products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    padding: 12px 2px;
-  }
-
-  #productos .producto {
-    padding: 10px;
-  }
-}
-
 /* ======================================
-   PROMOCIÓN ESPECIAL DE PINES
+   FAVORITOS BONIPUFF
 ====================================== */
 
-.promo-pines {
-  padding: 35px 18px;
-  margin: 25px auto;
-  max-width: 850px;
-  border-radius: 30px;
+.favoritos-bonipuff {
   background: linear-gradient(
     135deg,
-    #ffe0ed,
-    #eee0fa,
-    #fff0d9
+    #fff0f6,
+    #f5eaff,
+    #fff7fb
   );
-  border: 2px solid white;
-  box-shadow: 0 6px 20px var(--shadow);
-  text-align: center;
+  border-top: 2px solid white;
+  border-bottom: 2px solid white;
 }
 
-.promo-contenido {
-  max-width: 600px;
-  margin: auto;
+.favoritos-bonipuff h2 {
+  color: #bd659c;
 }
 
-.promo-emoji {
-  font-size: 42px;
+.favoritos-bonipuff > p {
+  color: #805d85;
 }
 
-.promo-pines h2 {
-  color: #9874bd;
-  font-size: 27px;
-  margin: 12px 0;
+#productos-destacados {
+  max-width: 1100px;
 }
 
-.promo-precio {
-  color: #c45d9a;
-  font-size: 30px;
-  font-weight: bold;
-  margin: 18px 0;
-}
-
-.promo-individual {
-  color: #76518f;
-  font-size: 17px;
-  font-weight: bold;
-}
-
-.promo-pines p {
-  line-height: 1.6;
-}
-
-.promo-pines .button {
-  background: #c45d9a;
-}
-
-@media (max-width: 600px) {
-  .promo-pines {
-    margin: 20px 12px;
-    padding: 28px 15px;
-  }
-
-  .promo-precio {
-    font-size: 25px;
-  }
-
-  .promo-pines h2 {
-    font-size: 23px;
-  }
-}
-/* ======================================
-   BONIPUFF - PRODUCTOS DESTACADOS
-====================================== */
+/* ETIQUETA DESTACADO */
 
 .etiqueta-destacado {
   display: inline-block;
@@ -890,5 +386,470 @@ footer {
   margin-bottom: 10px;
   font-size: 12px;
   font-weight: bold;
-  letter-spacing: 0.5px;
+  letter-spacing: .5px;
+}
+
+/* ======================================
+   TARJETAS DE PRODUCTOS
+====================================== */
+
+.products,
+#admin-products {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+  width: 100%;
+  max-width: 1100px;
+  margin: 20px auto;
+  padding: 20px 10px;
+}
+
+.products .producto,
+#admin-products .producto {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: white;
+  border: 1px solid #f2dfed;
+  border-radius: 22px;
+  padding: 15px;
+  box-shadow: 0 5px 16px var(--shadow);
+  text-align: center;
+  overflow: hidden;
+  transition: transform .2s, box-shadow .2s;
+}
+
+.products .producto:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(110,75,130,.18);
+}
+
+/* FOTOGRAFÍAS */
+
+.products .producto img,
+#admin-products .producto img {
+  display: block;
+  width: 100%;
+  height: 180px;
+  min-height: 180px;
+  max-height: 180px;
+  object-fit: contain;
+  object-position: center;
+  padding: 5px;
+  margin: 0 auto 12px;
+  background: #fff7fb;
+  border-radius: 16px;
+}
+
+/* TEXTOS DE PRODUCTOS */
+
+.producto h3 {
+  color: var(--purple);
+  font-size: 18px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.producto p {
+  font-size: 14px;
+  margin: 8px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.producto strong {
+  color: #bd5793;
+  font-size: 17px;
+  margin: 8px 0;
+}
+
+/* BOTONES DE COMPRA */
+
+.products .producto .button {
+  margin-top: auto;
+  width: 100%;
+  max-width: 230px;
+  font-size: 13px;
+  padding: 12px 14px;
+}
+
+.producto button {
+  border: none;
+  cursor: pointer;
+  background: var(--pink);
+  color: #663c60;
+  padding: 11px 16px;
+  border-radius: 25px;
+  margin: 5px;
+  font-weight: bold;
+}
+
+.producto button:hover {
+  background: var(--purple);
+  color: white;
+}
+
+.mensaje-catalogo {
+  grid-column: 1 / -1;
+  padding: 30px 15px;
+  color: var(--purple);
+  font-size: 16px;
+  text-align: center;
+}
+
+/* ======================================
+   CONTACTO
+====================================== */
+
+.contact {
+  background: linear-gradient(
+    135deg,
+    #f5e3f3,
+    #e5f3e9
+  );
+}
+
+/* ======================================
+   PIE DE PÁGINA
+====================================== */
+
+footer {
+  text-align: center;
+  background: linear-gradient(
+    135deg,
+    #9874bd,
+    #bd91b9
+  );
+  color: white;
+  padding: 25px 15px;
+  font-size: 13px;
+}
+
+/* ======================================
+   ADMINISTRACIÓN
+====================================== */
+
+.admin-page {
+  background: var(--light);
+}
+
+.admin-container {
+  width: 100%;
+  max-width: 1000px;
+  margin: 25px auto;
+  padding: 15px;
+}
+
+.admin-card {
+  background: white;
+  padding: 24px;
+  margin-bottom: 22px;
+  border-radius: 20px;
+  box-shadow: 0 4px 15px var(--shadow);
+}
+
+.admin-card h2 {
+  color: var(--purple);
+}
+
+.admin-card label {
+  display: block;
+  text-align: left;
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+.admin-card input,
+.admin-card textarea,
+.admin-card select {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  margin-top: 7px;
+  border: 1px solid #e3d3eb;
+  border-radius: 12px;
+  font-size: 16px;
+  font-family: inherit;
+}
+
+.admin-card textarea {
+  min-height: 90px;
+}
+
+.admin-card button {
+  border: none;
+  cursor: pointer;
+}
+
+.admin-card form .button {
+  width: 100%;
+  margin: 20px 0 0;
+}
+
+#admin-products {
+  max-width: 1100px;
+  margin-top: 15px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ======================================
+   ADAPTACIÓN A TABLETS
+====================================== */
+
+@media (max-width: 850px) {
+
+  .products,
+  #admin-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .family-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ======================================
+   ADAPTACIÓN A IPHONE
+====================================== */
+
+@media (max-width: 600px) {
+
+  .header {
+    padding: 20px 10px;
+  }
+
+  .header h1 {
+    font-size: 30px;
+    letter-spacing: 3px;
+  }
+
+  .header p {
+    font-size: 13px;
+  }
+
+  nav {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 15px;
+    padding: 13px 12px;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  nav a {
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .hero {
+    padding: 28px 15px;
+  }
+
+  .hero-content {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .hero-text h2 {
+    font-size: 29px;
+    margin: 8px 0 15px;
+  }
+
+  .hero-text p {
+    font-size: 16px;
+  }
+
+  .hero-mascots img {
+    border-radius: 20px;
+  }
+
+  .section {
+    padding: 35px 12px;
+  }
+
+  .section h2 {
+    font-size: 24px;
+  }
+
+  .category-grid {
+    gap: 12px;
+  }
+
+  .category-card {
+    min-height: 145px;
+    padding: 18px 6px;
+  }
+
+  .category-card span {
+    font-size: 36px;
+  }
+
+  .category-card h3 {
+    font-size: 16px;
+  }
+
+  .category-card p {
+    font-size: 12px;
+  }
+
+  .promo-pines {
+    margin: 20px 12px;
+    padding: 28px 15px;
+  }
+
+  .promo-precio {
+    font-size: 25px;
+  }
+
+  .promo-pines h2 {
+    font-size: 23px;
+  }
+
+  .catalogo-controles {
+    padding: 0 5px;
+  }
+
+  #buscador-productos {
+    font-size: 14px;
+  }
+
+  .filtros-catalogo {
+    gap: 7px;
+  }
+
+  .filtro-categoria {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .products,
+  #admin-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px 2px;
+  }
+
+  .products .producto,
+  #admin-products .producto {
+    padding: 10px;
+  }
+
+  .products .producto img,
+  #admin-products .producto img {
+    height: 145px;
+    min-height: 145px;
+    max-height: 145px;
+  }
+
+  .producto h3 {
+    font-size: 15px;
+  }
+
+  .producto p {
+    font-size: 12px;
+  }
+
+  .products .producto .button {
+    font-size: 11px;
+    padding: 11px 8px;
+  }
+
+  .etiqueta-destacado {
+    font-size: 10px;
+    padding: 5px 8px;
+  }
+
+  .admin-container {
+    padding: 10px;
+  }
+
+  .admin-card {
+    padding: 16px;
+  }
+
+  footer {
+    padding: 22px 12px;
+  }
+}
+
+/* ======================================
+   FAMILIA BONIPUFF
+====================================== */
+
+.family {
+  background: linear-gradient(
+    135deg,
+    #fff5fb,
+    #f3f8ff,
+    #f0fff6
+  );
+}
+
+.family-grid {
+  max-width: 1000px;
+  margin: 25px auto 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.family-card {
+  background: white;
+  border-radius: 22px;
+  padding: 20px 14px;
+  box-shadow: 0 5px 16px var(--shadow);
+  border: 1px solid #f0e4f3;
+}
+
+.family-icon {
+  font-size: 42px;
+  margin-bottom: 10px;
+}
+
+.family-card h3 {
+  margin: 8px 0;
+  color: var(--purple);
+  font-size: 18px;
+}
+
+.family-card p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.family-illustration {
+  max-width: 850px;
+  margin: 25px auto;
+  padding: 12px;
+}
+
+.family-illustration img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 25px;
+  box-shadow: 0 6px 20px var(--shadow);
+}
+
+@media (max-width: 600px) {
+  .family-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .family-card {
+    padding: 16px 10px;
+  }
+
+  .family-icon {
+    font-size: 34px;
+  }
 }
