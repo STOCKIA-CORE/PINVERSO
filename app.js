@@ -245,7 +245,9 @@ function mostrarProductos() {
     buscador ? buscador.value : ""
   );
 
-  const filtrados = productos.filter(producto => {
+  
+const filtrados = productos
+  .filter(producto => {
     const coincideBusqueda = normalizar(
       [
         producto.nombre,
@@ -261,6 +263,10 @@ function mostrarProductos() {
       coincideBusqueda &&
       coincideCategoria(producto, categoriaActual)
     );
+  })
+  .sort((a, b) => {
+    return Number(b.destacado === true) -
+           Number(a.destacado === true);
   });
 
   if (!filtrados.length) {
