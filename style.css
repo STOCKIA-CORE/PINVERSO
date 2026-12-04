@@ -853,3 +853,95 @@ footer {
     font-size: 34px;
   }
 }
+
+/* ======================================
+   BONIPUFF - MEJORA FAVORITOS
+====================================== */
+
+.favoritos-bonipuff {
+  position: relative;
+  overflow: hidden;
+}
+
+.favoritos-bonipuff h2 {
+  font-size: 32px;
+  text-shadow: 1px 2px 5px rgba(196, 93, 154, 0.12);
+}
+
+#productos-destacados {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  max-width: 1100px;
+  margin: 30px auto;
+}
+
+#productos-destacados .producto {
+  border: 2px solid #f5c5dd;
+  background: linear-gradient(180deg, #ffffff, #fff8fc);
+  border-radius: 25px;
+  padding: 17px;
+  box-shadow: 0 6px 18px rgba(196, 93, 154, 0.13);
+  transition: transform .25s, box-shadow .25s;
+}
+
+#productos-destacados .producto:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 25px rgba(196, 93, 154, 0.2);
+}
+
+#productos-destacados .producto img {
+  background: #fff0f7;
+  border-radius: 20px;
+  height: 200px;
+  min-height: 200px;
+  max-height: 200px;
+}
+
+#productos-destacados .etiqueta-destacado {
+  background: linear-gradient(135deg, #ffe0ed, #f8dafa);
+  color: #a83e79;
+  border: 1px solid #efb4d1;
+  padding: 8px 14px;
+  border-radius: 25px;
+  font-size: 12px;
+  box-shadow: 0 3px 8px rgba(196, 93, 154, 0.12);
+}
+
+#productos-destacados .producto h3 {
+  color: #a45aab;
+}
+
+#productos-destacados .producto strong {
+  color: #bd5793;
+  font-size: 19px;
+}
+
+@media (max-width: 850px) {
+  #productos-destacados {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .favoritos-bonipuff h2 {
+    font-size: 25px;
+  }
+
+  #productos-destacados {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px 2px;
+  }
+
+  #productos-destacados .producto {
+    padding: 10px;
+    border-radius: 19px;
+  }
+
+  #productos-destacados .producto img {
+    height: 145px;
+    min-height: 145px;
+    max-height: 145px;
+  }
+}
