@@ -234,47 +234,47 @@ if (producto.destacado === true) {
   return tarjeta;
 }
 
+
 // ======================================
 // MOSTRAR PRODUCTOS
 // ======================================
 
 function mostrarProductos() {
+  if (!contenedor) return;
+
   contenedor.replaceChildren();
 
   const busqueda = normalizar(
     buscador ? buscador.value : ""
   );
 
-  
-const filtrados = productos
-  .filter(producto => {
-    const coincideBusqueda = normalizar(
-      [
+  const filtrados = productos
+    .filter(producto => {
+      const texto = normalizar([
         producto.nombre,
         producto.descripcion,
         producto.categoria,
         producto.tamano,
         producto.materiales,
         producto.colores
-      ].join(" ")
-    ).includes(busqueda);
+      ].join(" "));
 
-    return (
-      coincideBusqueda &&
-      coincideCategoria(producto, categoriaActual)
-    );
-  })
-  .sort((a, b) => {
-    return Number(b.destacado === true) -
-           Number(a.destacado === true);
-  });
+      return (
+        texto.includes(busqueda) &&
+        coincideCategoria(producto, categoriaActual)
+      );
+    })
+    .sort((a, b) => {
+      return Number(b.destacado === true) -
+             Number(a.destacado === true);
+    });
 
   if (!filtrados.length) {
     const mensaje = document.createElement("p");
     mensaje.className = "mensaje-catalogo";
-    mensaje.textContent = productos.length
-      ? "No encontramos productos con esos criterios. 💗"
-      : "Próximamente encontrarás aquí nuestro universo BONIPUFF. 🐱";
+
+    mensaje.textContent =
+      "No encontramos productos con esos criterios. 💗";
 
     contenedor.appendChild(mensaje);
     return;
@@ -284,7 +284,6 @@ const filtrados = productos
     contenedor.appendChild(crearTarjeta(producto));
   });
 }
-
 // ======================================
 // CONECTAR TARJETAS DE CATEGORÍAS
 // ======================================
@@ -310,48 +309,44 @@ document.querySelectorAll(".category-card").forEach(tarjeta => {
     mostrarProductos();
   });
 });
+
 // ======================================
 // FAVORITOS BONIPUFF
 // ======================================
 
 function mostrarDestacados() {
-
   if (!contenedorDestacados) return;
 
   contenedorDestacados.replaceChildren();
 
-  const favoritos = productos.filter(
-    producto => producto.destacado === true
-  );
+  const favoritos = productos
+    .filter(producto => producto.destacado === true)
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 
   if (!favoritos.length) {
-
     const mensaje = document.createElement("p");
-
     mensaje.className = "mensaje-catalogo";
-
     mensaje.textContent =
       "Pronto tendremos nuevos favoritos BONIPUFF. 💗";
 
     contenedorDestacados.appendChild(mensaje);
-
     return;
   }
 
   favoritos.forEach(producto => {
-
     contenedorDestacados.appendChild(
       crearTarjeta(producto)
     );
-
   });
-
 }
+
 // ======================================
 // CARGAR PRODUCTOS DESDE SUPABASE
 // ======================================
 
 async function cargarCatalogo() {
+  if (!contenedor) return;
+
   contenedor.textContent = "Cargando catálogo...";
 
   const { data, error } = await db
@@ -368,13 +363,11 @@ async function cargarCatalogo() {
     return;
   }
 
- productos = data || [];
+  productos = data || [];
 
-mostrarDestacados();
-
-mostrarProductos();
+  mostrarDestacados();
+  mostrarProductos();
 }
-
 // ======================================
 // INICIAR CATÁLOGO
 // ======================================
