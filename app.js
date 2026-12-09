@@ -22,6 +22,316 @@ let productos = [];
 let categoriaActual = "todos";
 
 // ======================================
+// CARRITO DE COMPRAS BONIPUFF
+// ======================================
+
+let carrito = [];
+
+try {
+  carrito = JSON.parse(
+    localStorage.getItem("bonipuff_carrito") || "[]"
+  );
+
+  if (!Array.isArray(carrito)) carrito = [];
+} catch (error) {
+  carrito = [];
+}
+
+const botonAbrirCarrito =
+  document.getElementById("abrir-carrito");
+
+const botonCerrarCarrito =
+  document.getElementById("cerrar-carrito");
+
+const overlayCarrito =
+  document.getElementById("carrito-overlay");
+
+const panelCarrito =
+  document.getElementById("panel-carrito");
+
+const listaCarrito =
+  document.getElementById("lista-carrito");
+
+const contadorCarrito =
+  document.getElementById("contador-carrito");
+
+const subtotalCarrito =
+  document.getElementById("subtotal-carrito");
+
+const costoDespacho =
+  document.getElementById("costo-despacho");
+
+const totalCarrito =
+  document.getElementById("total-carrito");
+
+const botonContinuar =
+  document.getElementById("continuar-compra");
+
+// FORMATO DE PRECIOS
+
+function formatoPrecio(valor) {
+  return "$" +
+    Number(valor || 0).toLocaleString("es-CL") +
+    " CLP";
+}
+
+// GUARDAR CARRITO
+
+function guardarCarrito() {
+  localStorage.setItem(
+    "bonipuff_carrito",
+    JSON.stringify(carrito)
+  );
+}
+
+// ABRIR Y CERRAR CARRITO
+
+function abrirCarrito() {
+  if (!panelCarrito || !overlayCarrito) return;
+
+  panelCarrito.hidden = false;
+  overlayCarrito.hidden = false;
+
+  panelCarrito.setAttribute("aria-hidden", "false");
+}
+
+function cerrarCarrito() {
+  if (!panelCarrito || !overlayCarrito) return;
+
+  panelCarrito.hidden = true;
+  overlayCarrito.hidden = true;
+
+  panelCarrito.setAttribute("aria-hidden", "true");
+}
+
+if (botonAbrirCarrito) {
+  botonAbrirCarrito.addEventListener(
+    "click",
+    abrirCarrito
+  );
+}
+
+if (botonCerrarCarrito) {
+  botonCerrarCarrito.addEventListener(
+    "click",
+    cerrarCarrito
+  );
+}
+
+if (overlayCarrito) {
+  overlayCarrito.addEventListener(
+    "click",
+    cerrarCarrito
+  );
+}
+
+// AGREGAR PRODUCTOS
+
+function agregarAlCarrito(producto) {
+  const id = String(producto.id);
+
+  const existente = carrito.find(
+    item => String(item.producto.id) === id
+  );
+
+  if (existente) {
+    existente.cantidad++;
+  } else {
+    carrito.push({
+      producto: producto,
+      cantidad: 1
+    });
+  }
+
+  guardarCarrito();
+  actualizarCarrito();
+
+  abrirCarrito();
+}
+
+// CAMBIAR CANTIDADES
+
+function cambiarCantidad(id, cambio) {
+  const item = carrito.find(
+    elemento => String(elemento.producto.id) === String(id)
+  );
+
+  if (!item) return;
+
+  item.cantidad += cambio;
+
+  if (item.cantidad <= 0) {
+    eliminarDelCarrito(id);
+    return;
+  }
+
+  guardarCarrito();
+  actualizarCarrito();
+}
+
+// ELIMINAR PRODUCTOS
+
+function eliminarDelCarrito(id) {
+  carrito = carrito.filter(
+    item => String(item.producto.id) !== String(id)
+  );
+
+  guardarCarrito();
+  actualizarCarrito();
+}
+
+// ACTUALIZAR CARRITO
+
+function actualizarCarrito() {
+  if (!listaCarrito) return;
+
+  listaCarrito.replaceChildren();
+
+  let cantidadTotal = 0;
+  let subtotal = 0;
+
+  carrito.forEach(item => {
+    const producto = item.producto;
+    const cantidad = Number(item.cantidad);
+    const precio = Number(producto.precio) || 0;
+
+    cantidadTotal += cantidad;
+    subtotal += precio * cantidad;
+
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "item-carrito";
+
+    const imagen = document.createElement("img");
+
+    imagen.src = producto.imagen_url ||
+      "https://placehold.co/100x100/f8d8e8/8054a8?text=BONIPUFF";
+
+    imagen.alt = producto.nombre;
+    imagen.loading = "lazy";
+
+    const informacion = document.createElement("div");
+    informacion.className = "item-carrito-info";
+
+    const nombre = document.createElement("h4");
+    nombre.textContent = producto.nombre;
+
+    const precioUnitario = document.createElement("p");
+    precioUnitario.textContent =
+      formatoPrecio(precio) + " c/u";
+
+    const cantidadControles = document.createElement("div");
+    cantidadControles.className = "cantidad-controles";
+
+    const menos = document.createElement("button");
+    menos.type = "button";
+    menos.textContent = "−";
+    menos.setAttribute("aria-label", "Disminuir cantidad");
+
+    menos.addEventListener("click", () => {
+      cambiarCantidad(producto.id, -1);
+    });
+
+    const numero = document.createElement("span");
+    numero.textContent = cantidad;
+
+    const mas = document.createElement("button");
+    mas.type = "button";
+    mas.textContent = "+";
+    mas.setAttribute("aria-label", "Aumentar cantidad");
+
+    mas.addEventListener("click", () => {
+      cambiarCantidad(producto.id, 1);
+    });
+
+    const eliminar = document.createElement("button");
+    eliminar.type = "button";
+    eliminar.textContent = "🗑️ Eliminar";
+    eliminar.className = "eliminar-producto";
+
+    eliminar.addEventListener("click", () => {
+      eliminarDelCarrito(producto.id);
+    });
+
+    const totalProducto = document.createElement("strong");
+    totalProducto.textContent =
+      formatoPrecio(precio * cantidad);
+
+    cantidadControles.append(
+      menos,
+      numero,
+      mas
+    );
+
+    informacion.append(
+      nombre,
+      precioUnitario,
+      cantidadControles,
+      totalProducto,
+      eliminar
+    );
+
+    tarjeta.append(imagen, informacion);
+
+    listaCarrito.appendChild(tarjeta);
+  });
+
+  if (carrito.length === 0) {
+    const mensaje = document.createElement("p");
+
+    mensaje.textContent =
+      "Tu carrito está esperando cositas bonitas. 💗";
+
+    listaCarrito.appendChild(mensaje);
+  }
+
+  if (contadorCarrito) {
+    contadorCarrito.textContent = cantidadTotal;
+  }
+
+  if (subtotalCarrito) {
+    subtotalCarrito.textContent = formatoPrecio(subtotal);
+  }
+
+  // El despacho se cotizará o coordinará posteriormente.
+  if (costoDespacho) {
+    costoDespacho.textContent =
+      subtotal > 0 ? "Por coordinar" : "$0 CLP";
+  }
+
+  if (totalCarrito) {
+    totalCarrito.textContent = formatoPrecio(subtotal);
+  }
+
+  if (botonContinuar) {
+    botonContinuar.disabled = carrito.length === 0;
+  }
+}
+
+// CONTINUAR COMPRA
+
+if (botonContinuar) {
+  botonContinuar.addEventListener("click", () => {
+    if (!carrito.length) return;
+
+    const checkout =
+      document.getElementById("seccion-checkout");
+
+    if (checkout) {
+      cerrarCarrito();
+      checkout.hidden = false;
+
+      checkout.scrollIntoView({
+        behavior: "smooth"
+      });
+    }
+  });
+}
+
+// INICIALIZAR CARRITO
+
+actualizarCarrito();
+
+// ======================================
 // NORMALIZAR TEXTO
 // ======================================
 
