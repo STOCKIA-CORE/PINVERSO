@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 
 <html lang="es">
@@ -30,6 +28,24 @@
 
     <p>Tu pequeño universo de ternura y color.</p>
 
+    <!-- BOTÓN DEL CARRITO -->
+
+    <button
+
+      type="button"
+
+      id="abrir-carrito"
+
+      class="boton-carrito"
+
+      aria-label="Abrir carrito de compras">
+
+      🛒 Mi carrito
+
+      <span id="contador-carrito">0</span>
+
+    </button>
+
   </header>
 
   <!-- MENÚ PRINCIPAL -->
@@ -39,6 +55,8 @@
     <a href="#inicio">⌂ Inicio</a>
 
     <a href="#familia">🐾 Familia BONIPUFF</a>
+
+    <a href="#favoritos">⭐ Favoritos</a>
 
     <a href="#catalogo">♧ Catálogo</a>
 
@@ -176,6 +194,22 @@
 
   </section>
 
+  <!-- FAVORITOS -->
+
+  <section id="favoritos" class="section">
+
+    <h2>⭐ Favoritos BONIPUFF</h2>
+
+    <p>Los pequeños tesoros que queremos destacar. ♡</p>
+
+    <div id="productos-destacados" class="products">
+
+      <p>Cargando nuestros favoritos... 💗</p>
+
+    </div>
+
+  </section>
+
   <!-- CATÁLOGO GENERAL -->
 
   <section id="catalogo" class="section">
@@ -211,6 +245,414 @@
       <p>Cargando nuestros productos... 💗</p>
 
     </div>
+
+  </section>
+
+  <!-- PANEL DEL CARRITO -->
+
+  <div
+
+    id="carrito-overlay"
+
+    class="carrito-overlay"
+
+    hidden>
+
+  </div>
+
+  <aside
+
+    id="panel-carrito"
+
+    class="panel-carrito"
+
+    aria-label="Carrito de compras"
+
+    aria-hidden="true"
+
+    hidden>
+
+    <div class="carrito-encabezado">
+
+      <h2>🛒 Mi carrito BONIPUFF</h2>
+
+      <button
+
+        type="button"
+
+        id="cerrar-carrito"
+
+        aria-label="Cerrar carrito">
+
+        ✖
+
+      </button>
+
+    </div>
+
+    <!-- PRODUCTOS DEL CARRITO -->
+
+    <div id="lista-carrito">
+
+      <p>Tu carrito está esperando cositas bonitas. 💗</p>
+
+    </div>
+
+    <!-- RESUMEN -->
+
+    <div class="carrito-resumen">
+
+      <p>
+
+        Productos:
+
+        <strong id="subtotal-carrito">$0 CLP</strong>
+
+      </p>
+
+      <p>
+
+        Despacho:
+
+        <strong id="costo-despacho">Por coordinar</strong>
+
+      </p>
+
+      <h3>
+
+        Total:
+
+        <span id="total-carrito">$0 CLP</span>
+
+      </h3>
+
+      <button
+
+        type="button"
+
+        id="continuar-compra"
+
+        class="button">
+
+        Continuar compra 💗
+
+      </button>
+
+    </div>
+
+  </aside>
+
+  <!-- DATOS DE COMPRA Y ENTREGA -->
+
+  <section
+
+    id="seccion-checkout"
+
+    class="section checkout"
+
+    hidden>
+
+    <h2>💗 Completa tu pedido</h2>
+
+    <p>¡Ya casi tienes tus tesoros BONIPUFF!</p>
+
+    <form id="formulario-compra">
+
+      <!-- DATOS DEL CLIENTE -->
+
+      <h3>👤 Tus datos</h3>
+
+      <label for="cliente-nombre">Nombre completo</label>
+
+      <input
+
+        type="text"
+
+        id="cliente-nombre"
+
+        name="nombre"
+
+        required
+
+        placeholder="Tu nombre">
+
+      <label for="cliente-telefono">Teléfono</label>
+
+      <input
+
+        type="tel"
+
+        id="cliente-telefono"
+
+        name="telefono"
+
+        required
+
+        placeholder="+56 9 ...">
+
+      <label for="cliente-email">Correo electrónico</label>
+
+      <input
+
+        type="email"
+
+        id="cliente-email"
+
+        name="email"
+
+        placeholder="tucorreo@ejemplo.com">
+
+      <!-- TIPO DE ENTREGA -->
+
+      <h3>🚚 ¿Cómo quieres recibir tu pedido?</h3>
+
+      <label for="tipo-entrega">Selecciona una modalidad</label>
+
+      <select id="tipo-entrega" name="entrega" required>
+
+        <option value="">Seleccionar entrega</option>
+
+        <option value="despacho">🚚 Despacho a domicilio</option>
+
+        <option value="retiro">🏠 Retiro</option>
+
+        <option value="punto">📍 Entrega en punto acordado</option>
+
+        <option value="coordinar">💬 Coordinar entrega por WhatsApp</option>
+
+      </select>
+
+      <!-- OPCIONES DE DESPACHO -->
+
+      <div id="opciones-despacho" hidden>
+
+        <h4>📦 Datos del despacho</h4>
+
+        <label for="direccion-despacho">Dirección</label>
+
+        <input
+
+          type="text"
+
+          id="direccion-despacho"
+
+          placeholder="Calle y número">
+
+        <label for="comuna-despacho">Comuna</label>
+
+        <input
+
+          type="text"
+
+          id="comuna-despacho"
+
+          placeholder="Tu comuna">
+
+        <label for="referencia-despacho">Referencias</label>
+
+        <textarea
+
+          id="referencia-despacho"
+
+          placeholder="Departamento, block, referencias, etc.">
+
+        </textarea>
+
+        <label for="modalidad-despacho">Costo de despacho</label>
+
+        <select id="modalidad-despacho">
+
+          <option value="cotizar">Cotizar según dirección</option>
+
+          <option value="fijo">Consultar precio fijo</option>
+
+        </select>
+
+      </div>
+
+      <!-- OPCIONES DE RETIRO -->
+
+      <div id="opciones-retiro" hidden>
+
+        <h4>🏠 Retiro de pedido</h4>
+
+        <label for="modalidad-retiro">Modalidad de retiro</label>
+
+        <select id="modalidad-retiro">
+
+          <option value="coordinar">
+
+            Coordinar dirección y horario
+
+          </option>
+
+          <option value="fijo">
+
+            Consultar lugar y horario fijo
+
+          </option>
+
+        </select>
+
+      </div>
+
+      <!-- PUNTO DE ENCUENTRO -->
+
+      <div id="opciones-punto" hidden>
+
+        <h4>📍 Punto de encuentro</h4>
+
+        <label for="lugar-encuentro">Lugar propuesto</label>
+
+        <input
+
+          type="text"
+
+          id="lugar-encuentro"
+
+          placeholder="Lugar o sector de encuentro">
+
+        <label for="horario-encuentro">Horario preferido</label>
+
+        <input
+
+          type="text"
+
+          id="horario-encuentro"
+
+          placeholder="Día y horario aproximado">
+
+      </div>
+
+      <!-- COORDINACIÓN -->
+
+      <div id="opciones-coordinar" hidden>
+
+        <h4>💬 Coordinemos tu entrega</h4>
+
+        <p>
+
+          Nos pondremos en contacto contigo para acordar
+
+          el lugar, horario y costo si corresponde.
+
+        </p>
+
+      </div>
+
+      <!-- NOTAS DEL PEDIDO -->
+
+      <h3>💌 Información adicional</h3>
+
+      <textarea
+
+        id="notas-pedido"
+
+        name="notas"
+
+        placeholder="¿Quieres agregar alguna indicación especial?">
+
+      </textarea>
+
+      <!-- MÉTODO DE PAGO -->
+
+      <h3>💳 ¿Cómo quieres pagar?</h3>
+
+      <label for="metodo-pago">Método de pago</label>
+
+      <select id="metodo-pago" name="pago" required>
+
+        <option value="">Seleccionar forma de pago</option>
+
+        <option value="whatsapp">
+
+          💬 Coordinar pago por WhatsApp
+
+        </option>
+
+        <option value="online">
+
+          💳 Pagar online
+
+        </option>
+
+      </select>
+
+      <!-- RESUMEN FINAL -->
+
+      <div class="checkout-resumen">
+
+        <h3>🛍️ Resumen de tu compra</h3>
+
+        <div id="resumen-final"></div>
+
+        <p>
+
+          Subtotal:
+
+          <strong id="checkout-subtotal">$0 CLP</strong>
+
+        </p>
+
+        <p>
+
+          Despacho:
+
+          <strong id="checkout-despacho">Por coordinar</strong>
+
+        </p>
+
+        <h3>
+
+          Total:
+
+          <span id="checkout-total">$0 CLP</span>
+
+        </h3>
+
+      </div>
+
+      <!-- BOTONES DE FINALIZACIÓN -->
+
+      <button
+
+        type="submit"
+
+        id="finalizar-whatsapp"
+
+        class="button">
+
+        💬 Enviar pedido por WhatsApp
+
+      </button>
+
+      <button
+
+        type="button"
+
+        id="finalizar-online"
+
+        class="button"
+
+        disabled>
+
+        💳 Pago online (próximamente)
+
+      </button>
+
+      <button
+
+        type="button"
+
+        id="volver-carrito"
+
+        class="button">
+
+        ← Volver al carrito
+
+      </button>
+
+    </form>
 
   </section>
 
