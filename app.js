@@ -11,7 +11,7 @@ const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
-
+alert("BONIPUFF: JavaScript está funcionando 💗");
 const contenedor = document.getElementById("productos");
 const buscador = document.getElementById("buscador-productos");
 const filtros = document.getElementById("filtros-catalogo");
