@@ -221,19 +221,35 @@ if (producto.destacado === true) {
     tarjeta.appendChild(personalizacion);
   }
 
-  const boton = document.createElement("a");
+  
+  // BOTÓN AGREGAR AL CARRITO
 
-  boton.className = "button";
-  boton.textContent = "Consultar por WhatsApp";
-  boton.href = crearEnlaceWhatsApp(producto);
-  boton.target = "_blank";
-  boton.rel = "noopener noreferrer";
+  const botonCarrito = document.createElement("button");
 
-  tarjeta.appendChild(boton);
+  botonCarrito.type = "button";
+  botonCarrito.className = "button boton-agregar-carrito";
+  botonCarrito.textContent = "🛒 Agregar al carrito";
+
+  botonCarrito.addEventListener("click", () => {
+    agregarAlCarrito(producto);
+  });
+
+  tarjeta.appendChild(botonCarrito);
+
+  // BOTÓN CONSULTAR POR WHATSAPP
+
+  const botonWhatsApp = document.createElement("a");
+
+  botonWhatsApp.className = "button";
+  botonWhatsApp.textContent = "Consultar por WhatsApp";
+  botonWhatsApp.href = crearEnlaceWhatsApp(producto);
+  botonWhatsApp.target = "_blank";
+  botonWhatsApp.rel = "noopener noreferrer";
+
+  tarjeta.appendChild(botonWhatsApp);
 
   return tarjeta;
 }
-
 
 // ======================================
 // MOSTRAR PRODUCTOS
