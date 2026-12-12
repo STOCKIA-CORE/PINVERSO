@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 
 <html lang="es">
@@ -83,27 +84,171 @@
 
     </div>
 
-    <!-- AGREGAR PRODUCTOS -->
+    <!-- ================================= -->
+
+    <!-- CREAR COLECCIONES -->
+
+    <!-- ================================= -->
 
     <div class="admin-card">
 
-      <h2>✨ Agregar nuevo producto</h2>
+      <h2>🎀 Crear nueva colección</h2>
+
+      <p>
+
+        Agrupa diseños relacionados para que tus clientes
+
+        puedan elegir sus favoritos.
+
+      </p>
+
+      <form id="collection-form">
+
+        <label for="collection-name">
+
+          Nombre de la colección
+
+        </label>
+
+        <input
+
+          id="collection-name"
+
+          type="text"
+
+          required
+
+          maxlength="100"
+
+          placeholder="Ej: Pines kawaii">
+
+        <label for="collection-description">
+
+          Descripción
+
+        </label>
+
+        <textarea
+
+          id="collection-description"
+
+          placeholder="Describe los diseños de esta colección...">
+
+        </textarea>
+
+        <label for="collection-image">
+
+          📸 Fotografía principal
+
+        </label>
+
+        <input
+
+          id="collection-image"
+
+          type="file"
+
+          accept="image/jpeg,image/png,image/webp">
+
+        <label>
+
+          <input
+
+            id="collection-active"
+
+            type="checkbox"
+
+            checked
+
+            style="width:auto; display:inline-block;">
+
+          Mostrar colección en la tienda
+
+        </label>
+
+        <button class="button" type="submit">
+
+          💗 Guardar colección
+
+        </button>
+
+      </form>
+
+      <p id="collection-message" role="status"></p>
+
+    </div>
+
+    <!-- ================================= -->
+
+    <!-- ADMINISTRAR COLECCIONES -->
+
+    <!-- ================================= -->
+
+    <div class="admin-card">
+
+      <h2>🌸 Mis colecciones</h2>
+
+      <p>
+
+        Consulta y administra tus grupos de productos.
+
+      </p>
+
+      <div id="admin-collections">
+
+        Cargando colecciones...
+
+      </div>
+
+    </div>
+
+    <!-- ================================= -->
+
+    <!-- AGREGAR PRODUCTOS Y VARIANTES -->
+
+    <!-- ================================= -->
+
+    <div class="admin-card">
+
+      <h2>✨ Agregar nuevo producto o diseño</h2>
 
       <form id="product-form">
 
-        <label for="product-name">Nombre del producto</label>
+        <label for="product-name">
 
-        <input id="product-name" required maxlength="100"
+          Nombre del producto o diseño
 
-          placeholder="Ej: Gatito de crochet">
+        </label>
 
-        <label for="product-description">Descripción</label>
+        <input
 
-        <textarea id="product-description"
+          id="product-name"
 
-          placeholder="Describe tu producto..."></textarea>
+          required
 
-        <label for="product-category">Categoría</label>
+          maxlength="100"
+
+          placeholder="Ej: Pin gatito rosa">
+
+        <label for="product-description">
+
+          Descripción
+
+        </label>
+
+        <textarea
+
+          id="product-description"
+
+          placeholder="Describe tu producto...">
+
+        </textarea>
+
+        <label for="product-category">
+
+          Categoría
+
+        </label>
 
         <select id="product-category">
 
@@ -111,8 +256,8 @@
 
           <option value="Amigurumis">Amigurumis</option>
 
-         <option value="Pines">Pines</option> 
-          
+          <option value="Pines">Pines</option>
+
           <option value="Llaveros">Llaveros</option>
 
           <option value="Accesorios">Accesorios kawaii</option>
@@ -127,57 +272,137 @@
 
         </select>
 
-        <label for="product-price">Precio (CLP)</label>
-        
+        <!-- ASIGNAR COLECCIÓN -->
+
+        <label for="product-collection">
+
+          🎀 Colección (opcional)
+
+        </label>
+
+        <select id="product-collection">
+
+          <option value="">
+
+            Producto individual / Sin colección
+
+          </option>
+
+        </select>
+
+        <small>
+
+          Si seleccionas una colección, este producto
+
+          será uno de sus diseños individuales.
+
+        </small>
+
+        <!-- PRECIO Y STOCK -->
+
+        <hr>
+
+        <h3>💰 Precio e inventario</h3>
+
+        <label for="product-price">
+
+          Precio (CLP)
+
+        </label>
+
+        <input
+
+          id="product-price"
+
+          type="number"
+
+          min="0"
+
+          step="1"
+
+          required
+
+          placeholder="2000">
+
+        <label for="product-stock">
+
+          Stock disponible de este diseño
+
+        </label>
+
+        <input
+
+          id="product-stock"
+
+          type="number"
+
+          min="0"
+
+          step="1"
+
+          value="0">
+
         <label>
 
-  <input
+          <input
 
-    id="product-featured"
+            id="product-featured"
 
-    type="checkbox"
+            type="checkbox"
 
-    style="width:auto; display:inline-block;"
+            style="width:auto; display:inline-block;">
 
-  >
+          ⭐ Mostrar como producto destacado
 
-  ⭐ Mostrar como producto destacado
+        </label>
 
-</label>
-
-        <input id="product-price" type="number"
-
-          min="0" step="1" required placeholder="20000">
-
-        <label for="product-stock">Stock disponible</label>
-
-        <input id="product-stock" type="number"
-
-          min="0" step="1" value="0">
+        <!-- CARACTERÍSTICAS -->
 
         <hr>
 
         <h3>📏 Características del producto</h3>
 
-        <label for="product-size">Tamaño aproximado</label>
+        <label for="product-size">
 
-        <input id="product-size"
+          Tamaño aproximado
+
+        </label>
+
+        <input
+
+          id="product-size"
 
           placeholder="Ej: 20 cm de alto">
 
-        <label for="product-material">Materiales</label>
+        <label for="product-material">
 
-        <input id="product-material"
+          Materiales
+
+        </label>
+
+        <input
+
+          id="product-material"
 
           placeholder="Ej: Lana, algodón, metal">
 
-        <label for="product-color">Colores disponibles</label>
+        <label for="product-color">
 
-        <input id="product-color"
+          Colores disponibles
+
+        </label>
+
+        <input
+
+          id="product-color"
 
           placeholder="Ej: Rosado, blanco, lila">
 
-        <label for="product-availability">Disponibilidad</label>
+        <label for="product-availability">
+
+          Disponibilidad
+
+        </label>
 
         <select id="product-availability">
 
@@ -189,7 +414,11 @@
 
         </select>
 
-        <label for="product-custom">¿Se puede personalizar?</label>
+        <label for="product-custom">
+
+          ¿Se puede personalizar?
+
+        </label>
 
         <select id="product-custom">
 
@@ -201,13 +430,23 @@
 
         </select>
 
+        <!-- FOTOGRAFÍA -->
+
         <hr>
 
-        <h3>📸 Fotografía</h3>
+        <h3>📸 Fotografía individual</h3>
 
-        <label for="product-image">Fotografía del producto</label>
+        <label for="product-image">
 
-        <input id="product-image" type="file"
+          Fotografía del producto o diseño
+
+        </label>
+
+        <input
+
+          id="product-image"
+
+          type="file"
 
           accept="image/jpeg,image/png,image/webp">
 
@@ -223,11 +462,15 @@
 
     </div>
 
-    <!-- LISTADO -->
+    <!-- ================================= -->
+
+    <!-- LISTADO DE PRODUCTOS -->
+
+    <!-- ================================= -->
 
     <div class="admin-card">
 
-      <h2>🛍️ Mis productos</h2>
+      <h2>🛍️ Mis productos y diseños</h2>
 
       <div id="admin-products">
 
@@ -241,6 +484,8 @@
 
 </main>
 
+<!-- PIE DE PÁGINA -->
+
 <footer>
 
   <p>BONIPUFF © 2026</p>
@@ -249,9 +494,11 @@
 
 </footer>
 
+<!-- SUPABASE -->
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="admin.js?v=3"></script>
+<script src="admin.js?v=4"></script>
 
 </body>
 
