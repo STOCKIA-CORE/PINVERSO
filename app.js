@@ -75,6 +75,35 @@ function formatoPrecio(valor) {
     " CLP";
 }
 
+// ======================================
+// PROMOCIÓN AUTOMÁTICA DE PINES
+// ======================================
+
+function esPin(producto) {
+  return normalizar(producto.categoria) === "pines" ||
+         normalizar(producto.categoria) === "pin";
+}
+
+function calcularPromocionPines(cantidad, subtotalPines) {
+  const grupos = Math.floor(cantidad / 3);
+  const restantes = cantidad % 3;
+
+  const precioPromocional =
+    (grupos * 5000) + (restantes * 2000);
+
+  const descuento = Math.max(
+    0,
+    subtotalPines - precioPromocional
+  );
+
+  return {
+    grupos,
+    restantes,
+    descuento,
+    total: subtotalPines - descuento
+  };
+}
+
 // GUARDAR CARRITO
 
 function guardarCarrito() {
