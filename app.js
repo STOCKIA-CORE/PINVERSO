@@ -209,7 +209,10 @@ function eliminarDelCarrito(id) {
   actualizarCarrito();
 }
 
+
+// ======================================
 // ACTUALIZAR CARRITO
+// ======================================
 
 function actualizarCarrito() {
   if (!listaCarrito) return;
@@ -218,6 +221,8 @@ function actualizarCarrito() {
 
   let cantidadTotal = 0;
   let subtotal = 0;
+  let cantidadPines = 0;
+  let subtotalPines = 0;
 
   carrito.forEach(item => {
     const producto = item.producto;
@@ -226,6 +231,11 @@ function actualizarCarrito() {
 
     cantidadTotal += cantidad;
     subtotal += precio * cantidad;
+
+    if (esPin(producto)) {
+      cantidadPines += cantidad;
+      subtotalPines += precio * cantidad;
+    }
 
     const tarjeta = document.createElement("article");
     tarjeta.className = "item-carrito";
@@ -304,6 +314,42 @@ function actualizarCarrito() {
     listaCarrito.appendChild(tarjeta);
   });
 
+  // CALCULAR PROMOCIÓN AUTOMÁTICA
+
+  const promocion = calcularPromocionPines(
+    cantidadPines,
+    subtotalPines
+  );
+
+  const totalFinal = subtotal - promocion.descuento;
+
+  // MENSAJE DE PROMOCIÓN
+
+  if (cantidadPines > 0) {
+    const mensajePromo = document.createElement("div");
+
+    mensajePromo.className = "mensaje-promocion-pines";
+
+    if (promocion.grupos > 0) {
+      mensajePromo.textContent =
+        "🎀 ¡Promoción activada! " +
+        promocion.grupos +
+        " grupo(s) de 3 pines por $5.000. " +
+        "Ahorras " +
+        formatoPrecio(promocion.descuento) +
+        " 💗";
+    } else {
+      mensajePromo.textContent =
+        "🎀 Agrega " +
+        (3 - cantidadPines) +
+        " pin(es) más y obtén 3 por $5.000. 💗";
+    }
+
+    listaCarrito.appendChild(mensajePromo);
+  }
+
+  // CARRITO VACÍO
+
   if (carrito.length === 0) {
     const mensaje = document.createElement("p");
 
@@ -313,23 +359,34 @@ function actualizarCarrito() {
     listaCarrito.appendChild(mensaje);
   }
 
+  // CONTADOR
+
   if (contadorCarrito) {
     contadorCarrito.textContent = cantidadTotal;
   }
 
+  // SUBTOTAL CON PROMOCIÓN
+
   if (subtotalCarrito) {
-    subtotalCarrito.textContent = formatoPrecio(subtotal);
+    subtotalCarrito.textContent =
+      formatoPrecio(totalFinal);
   }
 
-  // El despacho se cotizará o coordinará posteriormente.
+  // DESPACHO
+
   if (costoDespacho) {
     costoDespacho.textContent =
       subtotal > 0 ? "Por coordinar" : "$0 CLP";
   }
 
+  // TOTAL FINAL
+
   if (totalCarrito) {
-    totalCarrito.textContent = formatoPrecio(subtotal);
+    totalCarrito.textContent =
+      formatoPrecio(totalFinal);
   }
+
+  // CONTINUAR COMPRA
 
   if (botonContinuar) {
     botonContinuar.disabled = carrito.length === 0;
