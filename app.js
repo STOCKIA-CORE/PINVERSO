@@ -20,6 +20,11 @@ const WHATSAPP = "56988018038";
 
 let productos = [];
 let categoriaActual = "todos";
+let colecciones = [];
+let coleccionActual = "todas";
+
+const contenedorColecciones =
+  document.getElementById("colecciones-publicas");
 
 // ======================================
 // CARRITO DE COMPRAS BONIPUFF
