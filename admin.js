@@ -23,7 +23,9 @@ const collectionMessage = document.getElementById("collection-message");
 
 const listaProductos = document.getElementById("admin-products");
 const listaColecciones = document.getElementById("admin-collections");
-
+const listaPedidos = document.getElementById("admin-orders");
+const mensajePedidos = document.getElementById("orders-message");
+const botonActualizarPedidos = document.getElementById("refresh-orders");
 const formularioProducto = document.getElementById("product-form");
 const formularioColeccion = document.getElementById("collection-form");
 
@@ -180,6 +182,7 @@ document.getElementById("logout-button")
 async function cargarTodo() {
   await cargarColecciones();
   await cargarProductos();
+  await cargarPedidos();
 }
 
 // ======================================
@@ -983,3 +986,279 @@ db.auth.onAuthStateChange((event) => {
 // ======================================
 
 verificarAdministrador();
+
+// ======================================
+// BONIPUFF - GESTIÓN DE PEDIDOS
+// ======================================
+
+const ESTADOS_PEDIDO = [
+  "pendiente",
+  "confirmado",
+  "preparado",
+  "enviado",
+  "entregado",
+  "cancelado"
+];
+
+function formatoPrecioPedido(valor) {
+  return "$" + Number(valor || 0).toLocaleString("es-CL") + " CLP";
+}
+
+function fechaPedido(fecha) {
+  if (!fecha) return "Fecha no disponible";
+
+  return new Date(fecha).toLocaleString("es-CL", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  });
+}
+
+// ======================================
+// CARGAR PEDIDOS
+// ======================================
+
+async function cargarPedidos() {
+  if (!listaPedidos) return;
+
+  listaPedidos.textContent = "Cargando pedidos...";
+
+  const { data, error } = await db
+    .from("pedidos")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error al cargar pedidos:", error);
+
+    listaPedidos.textContent =
+      "No se pudieron cargar los pedidos. Revisa los permisos de Supabase.";
+
+    mensaje(mensajePedidos, error.message);
+    return;
+  }
+
+  listaPedidos.replaceChildren();
+
+  if (!data || data.length === 0) {
+    listaPedidos.textContent =
+      "Todavía no has recibido pedidos. 💗";
+
+    mensaje(mensajePedidos, "No hay pedidos registrados.");
+    return;
+  }
+
+  mensaje(
+    mensajePedidos,
+    "Pedidos registrados: " + data.length
+  );
+
+  data.forEach(pedido => {
+    mostrarPedido(pedido);
+  });
+}
+
+// ======================================
+// MOSTRAR UN PEDIDO
+// ======================================
+
+function mostrarPedido(pedido) {
+  const tarjeta = document.createElement("article");
+  tarjeta.className = "producto";
+
+  const titulo = document.createElement("h3");
+  titulo.textContent =
+    "🛍️ Pedido " + (pedido.codigo_pedido || pedido.id);
+
+  const fecha = document.createElement("p");
+  fecha.textContent = "Fecha: " + fechaPedido(pedido.created_at);
+
+  const cliente = document.createElement("h4");
+  cliente.textContent = "👤 Datos del cliente";
+
+  const nombre = document.createElement("p");
+  nombre.textContent =
+    "Nombre: " + (pedido.cliente_nombre || "No informado");
+
+  const telefono = document.createElement("p");
+  telefono.textContent =
+    "Teléfono: " + (pedido.cliente_telefono || "No informado");
+
+  const email = document.createElement("p");
+  email.textContent =
+    "Correo: " + (pedido.cliente_email || "No informado");
+
+  const productosTitulo = document.createElement("h4");
+  productosTitulo.textContent = "🛍️ Productos";
+
+  const productos = document.createElement("div");
+
+  if (Array.isArray(pedido.productos)) {
+    pedido.productos.forEach(item => {
+      const linea = document.createElement("p");
+
+      const nombreProducto =
+        item.nombre || item.name || item.producto || "Producto";
+
+      const cantidad =
+        item.cantidad ?? item.quantity ?? item.qty ?? 1;
+
+      const precio =
+        item.precio ?? item.price ?? item.precio_unitario ?? 0;
+
+      linea.textContent =
+        nombreProducto +
+        " × " + cantidad +
+        " — " + formatoPrecioPedido(
+          item.subtotal ?? (Number(precio) * Number(cantidad))
+        );
+
+      productos.appendChild(linea);
+    });
+  } else {
+    productos.textContent = "No hay detalle de productos disponible.";
+  }
+
+  const subtotal = document.createElement("p");
+  subtotal.textContent =
+    "Subtotal: " + formatoPrecioPedido(pedido.subtotal);
+
+  const descuento = document.createElement("p");
+  descuento.textContent =
+    "Descuento: " + formatoPrecioPedido(pedido.descuento);
+
+  const total = document.createElement("h3");
+  total.textContent =
+    "Total: " + formatoPrecioPedido(pedido.total);
+
+  const entregaTitulo = document.createElement("h4");
+  entregaTitulo.textContent = "🚚 Entrega";
+
+  const modalidad = document.createElement("p");
+  modalidad.textContent =
+    "Modalidad: " + (pedido.modalidad_entrega || "No informada");
+
+  const datosEntrega = document.createElement("pre");
+  datosEntrega.style.whiteSpace = "pre-wrap";
+  datosEntrega.textContent =
+    JSON.stringify(pedido.datos_entrega || {}, null, 2);
+
+  const pago = document.createElement("p");
+  pago.textContent =
+    "Método de pago: " + (pedido.metodo_pago || "No informado");
+
+  const notas = document.createElement("p");
+  notas.textContent =
+    "Notas: " + (pedido.notas || "Sin notas");
+
+  const estadoTitulo = document.createElement("h4");
+  estadoTitulo.textContent = "📦 Estado del pedido";
+
+  const selectorEstado = document.createElement("select");
+
+  ESTADOS_PEDIDO.forEach(estado => {
+    const opcion = document.createElement("option");
+    opcion.value = estado;
+    opcion.textContent =
+      estado.charAt(0).toUpperCase() + estado.slice(1);
+
+    selectorEstado.appendChild(opcion);
+  });
+
+  selectorEstado.value = ESTADOS_PEDIDO.includes(pedido.estado)
+    ? pedido.estado
+    : "pendiente";
+
+  const guardarEstado = document.createElement("button");
+  guardarEstado.type = "button";
+  guardarEstado.className = "button";
+  guardarEstado.textContent = "Guardar estado";
+
+  guardarEstado.addEventListener("click", async () => {
+    await actualizarEstadoPedido(
+      pedido,
+      selectorEstado.value,
+      guardarEstado
+    );
+  });
+
+  tarjeta.append(
+    titulo,
+    fecha,
+    cliente,
+    nombre,
+    telefono,
+    email,
+    productosTitulo,
+    productos,
+    subtotal,
+    descuento,
+    total,
+    entregaTitulo,
+    modalidad,
+    datosEntrega,
+    pago,
+    notas,
+    estadoTitulo,
+    selectorEstado,
+    guardarEstado
+  );
+
+  listaPedidos.appendChild(tarjeta);
+}
+
+// ======================================
+// ACTUALIZAR ESTADO
+// ======================================
+
+async function actualizarEstadoPedido(
+  pedido,
+  nuevoEstado,
+  boton
+) {
+  if (!ESTADOS_PEDIDO.includes(nuevoEstado)) {
+    alert("Estado de pedido no válido.");
+    return;
+  }
+
+  if (!(await verificarSesion())) {
+    alert("Tu sesión no está autorizada.");
+    return;
+  }
+
+  boton.disabled = true;
+  boton.textContent = "Guardando...";
+
+  const { error } = await db
+    .from("pedidos")
+    .update({ estado: nuevoEstado })
+    .eq("id", pedido.id);
+
+  if (error) {
+    console.error("Error al actualizar pedido:", error);
+
+    alert("No se pudo actualizar el pedido: " + error.message);
+
+    boton.disabled = false;
+    boton.textContent = "Guardar estado";
+    return;
+  }
+
+  alert("¡Estado del pedido actualizado! 💗");
+
+  await cargarPedidos();
+}
+
+// ======================================
+// ACTUALIZAR LISTADO MANUALMENTE
+// ======================================
+
+if (botonActualizarPedidos) {
+  botonActualizarPedidos.addEventListener("click", async () => {
+    if (!(await verificarSesion())) {
+      alert("Sesión no autorizada.");
+      return;
+    }
+
+    await cargarPedidos();
+  });
+}
