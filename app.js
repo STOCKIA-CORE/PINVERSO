@@ -317,6 +317,9 @@ function actualizarCarrito() {
     tarjeta.append(imagen, informacion);
 
     listaCarrito.appendChild(tarjeta);
+    window.dispatchEvent(
+  new Event("bonipuff:carrito-actualizado")
+);
   });
 
   // CALCULAR PROMOCIÓN AUTOMÁTICA
@@ -413,6 +416,9 @@ if (botonContinuar) {
 
       checkout.scrollIntoView({
         behavior: "smooth"
+        window.dispatchEvent(
+  new Event("bonipuff:carrito-actualizado")
+);
       });
     }
   });
