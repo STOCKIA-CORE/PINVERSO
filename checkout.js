@@ -59,10 +59,8 @@
   // OBTENER CARRITO
 
   function obtenerCarrito() {
-    return Array.isArray(window.carrito)
-      ? window.carrito
-      : [];
-  }
+  return Array.isArray(carrito) ? carrito : [];
+}
 
   // CALCULAR TOTALES
 
