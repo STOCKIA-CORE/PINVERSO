@@ -1,21 +1,33 @@
 
-// ======================================
-// BONIPUFF - CHECKOUT Y FINALIZACIÓN
-// ======================================
+/* =========================================
+   BONIPUFF - CHECKOUT
+   Datos + Entrega + Resumen + WhatsApp
+========================================= */
 
 (() => {
   "use strict";
 
-  const WHATSAPP_CHECKOUT = "56988018038";
+  // =======================================
+  // CONFIGURACIÓN
+  // =======================================
 
-  // ELEMENTOS DEL CHECKOUT
+  const WHATSAPP = "56988018038";
 
-  const formulario = document.getElementById("formulario-compra");
+  // =======================================
+  // ELEMENTOS DEL FORMULARIO
+  // =======================================
 
-  const seccionCheckout =
+  const formulario =
+    document.getElementById("formulario-compra");
+
+  const checkout =
     document.getElementById("seccion-checkout");
 
-  const tipoEntrega = document.getElementById("tipo-entrega");
+  const tipoEntrega =
+    document.getElementById("tipo-entrega");
+
+  const metodoPago =
+    document.getElementById("metodo-pago");
 
   const opcionesDespacho =
     document.getElementById("opciones-despacho");
@@ -29,17 +41,16 @@
   const opcionesCoordinar =
     document.getElementById("opciones-coordinar");
 
-  const metodoPago = document.getElementById("metodo-pago");
+  const resumenFinal =
+    document.getElementById("resumen-final");
 
-  const resumenFinal = document.getElementById("resumen-final");
-
-  const checkoutSubtotal =
+  const subtotalFinal =
     document.getElementById("checkout-subtotal");
 
-  const checkoutDespacho =
+  const despachoFinal =
     document.getElementById("checkout-despacho");
 
-  const checkoutTotal =
+  const totalFinal =
     document.getElementById("checkout-total");
 
   const botonVolver =
@@ -48,23 +59,65 @@
   const botonOnline =
     document.getElementById("finalizar-online");
 
-  // FORMATO DE PRECIOS
+  // =======================================
+  // ELEMENTOS DE DATOS
+  // =======================================
 
-  function precioCheckout(valor) {
+  const campoNombre =
+    document.getElementById("cliente-nombre");
+
+  const campoTelefono =
+    document.getElementById("cliente-telefono");
+
+  const campoEmail =
+    document.getElementById("cliente-email");
+
+  const direccion =
+    document.getElementById("direccion-despacho");
+
+  const comuna =
+    document.getElementById("comuna-despacho");
+
+  const referencias =
+    document.getElementById("referencia-despacho");
+
+  const modalidadDespacho =
+    document.getElementById("modalidad-despacho");
+
+  const lugarEncuentro =
+    document.getElementById("lugar-encuentro");
+
+  const horarioEncuentro =
+    document.getElementById("horario-encuentro");
+
+  const notas =
+    document.getElementById("notas-pedido");
+
+  // =======================================
+  // FORMATO DE PRECIOS
+  // =======================================
+
+  function formatoPrecio(valor) {
     return "$" +
       Number(valor || 0).toLocaleString("es-CL") +
       " CLP";
   }
 
+  // =======================================
   // OBTENER CARRITO
+  // =======================================
 
   function obtenerCarrito() {
-  return Array.isArray(carrito) ? carrito : [];
-}
+    return Array.isArray(carrito)
+      ? carrito
+      : [];
+  }
 
-  // CALCULAR TOTALES
+  // =======================================
+  // CALCULAR COMPRA
+  // =======================================
 
-  function calcularTotales() {
+  function calcularCompra() {
     const items = obtenerCarrito();
 
     let subtotal = 0;
@@ -73,8 +126,12 @@
 
     items.forEach(item => {
       const producto = item.producto;
-      const cantidad = Number(item.cantidad) || 0;
-      const precio = Number(producto.precio) || 0;
+
+      const cantidad =
+        Number(item.cantidad) || 0;
+
+      const precio =
+        Number(producto.precio) || 0;
 
       subtotal += precio * cantidad;
 
@@ -83,7 +140,10 @@
       ).toLowerCase().normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "");
 
-      if (categoria === "pin" || categoria === "pines") {
+      if (
+        categoria === "pin" ||
+        categoria === "pines"
+      ) {
         cantidadPines += cantidad;
         subtotalPines += precio * cantidad;
       }
@@ -93,7 +153,8 @@
     const restantes = cantidadPines % 3;
 
     const precioPromocional =
-      grupos * 5000 + restantes * 2000;
+      grupos * 5000 +
+      restantes * 2000;
 
     const descuento = Math.max(
       0,
@@ -108,266 +169,378 @@
     };
   }
 
-  // MOSTRAR RESUMEN
+  // =======================================
+  // ACTUALIZAR RESUMEN
+  // =======================================
 
-  function actualizarResumenCheckout() {
+  function actualizarResumen() {
     if (!resumenFinal) return;
 
     const items = obtenerCarrito();
-    const totales = calcularTotales();
+    const compra = calcularCompra();
 
     resumenFinal.replaceChildren();
 
     if (!items.length) {
-      resumenFinal.textContent =
+      const mensaje = document.createElement("p");
+
+      mensaje.textContent =
         "Tu carrito está vacío. 💗";
+
+      resumenFinal.appendChild(mensaje);
+
     } else {
       items.forEach(item => {
-        const producto = item.producto;
-        const cantidad = Number(item.cantidad) || 0;
-        const precio = Number(producto.precio) || 0;
-
         const linea = document.createElement("p");
 
+        const precio =
+          Number(item.producto.precio) || 0;
+
+        const cantidad =
+          Number(item.cantidad) || 0;
+
         linea.textContent =
-          producto.nombre +
-          " × " + cantidad +
-          " — " + precioCheckout(precio * cantidad);
+          item.producto.nombre +
+          " × " +
+          cantidad +
+          " = " +
+          formatoPrecio(precio * cantidad);
 
         resumenFinal.appendChild(linea);
       });
     }
 
-    if (totales.descuento > 0) {
+    // DESCUENTO
+
+    if (compra.descuento > 0) {
       const descuento = document.createElement("p");
 
       descuento.textContent =
         "🎀 Descuento promoción de pines: -" +
-        precioCheckout(totales.descuento);
+        formatoPrecio(compra.descuento);
 
       resumenFinal.appendChild(descuento);
     }
 
-    if (checkoutSubtotal) {
-      checkoutSubtotal.textContent =
-        precioCheckout(totales.total);
+    // SUBTOTAL ORIGINAL
+
+    if (subtotalFinal) {
+      subtotalFinal.textContent =
+        formatoPrecio(compra.subtotal);
     }
 
-    if (checkoutDespacho) {
-      checkoutDespacho.textContent =
-        tipoEntrega.value === "despacho"
+    // DESPACHO
+
+    if (despachoFinal) {
+      despachoFinal.textContent =
+        tipoEntrega?.value === "despacho"
           ? "Por pagar"
           : "Por coordinar";
     }
 
-    if (checkoutTotal) {
-      checkoutTotal.textContent =
-        precioCheckout(totales.total);
+    // TOTAL CON DESCUENTO
+
+    if (totalFinal) {
+      totalFinal.textContent =
+        formatoPrecio(compra.total);
     }
   }
 
-  // MOSTRAR OPCIONES SEGÚN ENTREGA
+  // =======================================
+  // MOSTRAR OPCIONES DE ENTREGA
+  // =======================================
 
   function actualizarOpcionesEntrega() {
     const tipo = tipoEntrega.value;
 
-    opcionesDespacho.hidden = tipo !== "despacho";
-    opcionesRetiro.hidden = false;
-    opcionesPunto.hidden = tipo !== "punto";
-    opcionesCoordinar.hidden = tipo !== "coordinar";
+    if (opcionesDespacho) {
+      opcionesDespacho.hidden =
+        tipo !== "despacho";
+    }
 
-    // El retiro se coordina dentro de la opción
-    // de punto acordado o entrega a convenir.
-    opcionesRetiro.hidden = true;
+    if (opcionesPunto) {
+      opcionesPunto.hidden =
+        tipo !== "punto";
+    }
 
-    const direccion =
-      document.getElementById("direccion-despacho");
+    if (opcionesCoordinar) {
+      opcionesCoordinar.hidden =
+        tipo !== "coordinar";
+    }
 
-    const comuna =
-      document.getElementById("comuna-despacho");
+    // Esta opción no se utiliza en las
+    // modalidades actuales del formulario.
 
-    const lugar =
-      document.getElementById("lugar-encuentro");
+    if (opcionesRetiro) {
+      opcionesRetiro.hidden = true;
+    }
 
-    direccion.required = tipo === "despacho";
-    comuna.required = tipo === "despacho";
-    lugar.required = tipo === "punto";
+    // CAMPOS OBLIGATORIOS
+
+    if (direccion) {
+      direccion.required =
+        tipo === "despacho";
+    }
+
+    if (comuna) {
+      comuna.required =
+        tipo === "despacho";
+    }
+
+    if (lugarEncuentro) {
+      lugarEncuentro.required =
+        tipo === "punto";
+    }
   }
 
-  tipoEntrega.addEventListener(
-    "change",
-    () => {
-      actualizarOpcionesEntrega();
-      actualizarResumenCheckout();
-    }
-  );
+  // =======================================
+  // CAMBIAR ENTREGA
+  // =======================================
 
-  // ACTUALIZAR AL CAMBIAR EL CARRITO
+  tipoEntrega?.addEventListener("change", () => {
+    actualizarOpcionesEntrega();
+    actualizarResumen();
+  });
+
+  // =======================================
+  // ACTUALIZAR RESUMEN AUTOMÁTICAMENTE
+  // =======================================
 
   window.addEventListener(
     "bonipuff:carrito-actualizado",
-    actualizarResumenCheckout
+    actualizarResumen
   );
 
-  // ACTUALIZAR AL ABRIR CHECKOUT
-
-  if (seccionCheckout) {
-    actualizarResumenCheckout();
-  }
-
+  // =======================================
   // VOLVER AL CARRITO
+  // =======================================
 
-  if (botonVolver) {
-    botonVolver.addEventListener("click", () => {
-      seccionCheckout.hidden = true;
+  botonVolver?.addEventListener("click", () => {
+    if (checkout) {
+      checkout.hidden = true;
+    }
 
-      const panel = document.getElementById(
-        "panel-carrito"
-      );
+    const panel =
+      document.getElementById("panel-carrito");
 
-      const overlay = document.getElementById(
-        "carrito-overlay"
-      );
+    const overlay =
+      document.getElementById("carrito-overlay");
 
-      if (panel && overlay) {
-        panel.hidden = false;
-        overlay.hidden = false;
-        panel.setAttribute("aria-hidden", "false");
-      }
+    if (panel && overlay) {
+      panel.hidden = false;
+      overlay.hidden = false;
 
-      panel?.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
+      panel.setAttribute("aria-hidden", "false");
+    }
+
+    panel?.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
     });
+  });
+
+  // =======================================
+  // VALIDAR DATOS
+  // =======================================
+
+  function validarDatos() {
+    if (!formulario.reportValidity()) {
+      return false;
+    }
+
+    if (!obtenerCarrito().length) {
+      alert(
+        "Tu carrito está vacío. Agrega productos antes de continuar. 💗"
+      );
+
+      return false;
+    }
+
+    if (!tipoEntrega.value) {
+      alert("Selecciona una modalidad de entrega.");
+      tipoEntrega.focus();
+
+      return false;
+    }
+
+    if (!metodoPago.value) {
+      alert("Selecciona una forma de pago.");
+      metodoPago.focus();
+
+      return false;
+    }
+
+    if (metodoPago.value === "online") {
+      alert(
+        "El pago online todavía no está disponible. Selecciona coordinar pago por WhatsApp. 💗"
+      );
+
+      metodoPago.focus();
+
+      return false;
+    }
+
+    return true;
   }
 
-  // GENERAR PEDIDO PARA WHATSAPP
+  // =======================================
+  // GENERAR MENSAJE DE PEDIDO
+  // =======================================
 
   function generarMensajePedido() {
     const items = obtenerCarrito();
-    const totales = calcularTotales();
-
-    const nombre =
-      document.getElementById("cliente-nombre").value.trim();
-
-    const telefono =
-      document.getElementById("cliente-telefono").value.trim();
-
-    const email =
-      document.getElementById("cliente-email").value.trim();
-
-    const entrega = tipoEntrega.value;
-    const pago = metodoPago.value;
+    const compra = calcularCompra();
 
     const lineas = [];
+
+    // ENCABEZADO
 
     lineas.push("🌸 *NUEVO PEDIDO BONIPUFF*");
     lineas.push("");
     lineas.push("👤 *DATOS DEL CLIENTE*");
-    lineas.push("Nombre: " + nombre);
-    lineas.push("Teléfono: " + telefono);
 
-    if (email) {
-      lineas.push("Correo: " + email);
+    lineas.push(
+      "Nombre: " + campoNombre.value.trim()
+    );
+
+    lineas.push(
+      "Teléfono: " + campoTelefono.value.trim()
+    );
+
+    if (campoEmail.value.trim()) {
+      lineas.push(
+        "Correo: " + campoEmail.value.trim()
+      );
     }
 
+    // PRODUCTOS
+
     lineas.push("");
-    lineas.push("🛍️ *PRODUCTOS*");
+    lineas.push("🛍️ *PRODUCTOS DEL PEDIDO*");
 
     items.forEach(item => {
       const producto = item.producto;
 
+      const cantidad =
+        Number(item.cantidad) || 0;
+
+      const precio =
+        Number(producto.precio) || 0;
+
       lineas.push(
-        "• " + producto.nombre +
-        " x" + item.cantidad +
+        "• " +
+        producto.nombre +
+        " × " +
+        cantidad +
         " = " +
-        precioCheckout(
-          Number(producto.precio) *
-          Number(item.cantidad)
-        )
+        formatoPrecio(precio * cantidad)
       );
     });
 
-    if (totales.descuento > 0) {
+    // DESCUENTO
+
+    if (compra.descuento > 0) {
       lineas.push("");
+
       lineas.push(
-        "🎀 Descuento de pines: -" +
-        precioCheckout(totales.descuento)
+        "🎀 Descuento promoción de pines: -" +
+        formatoPrecio(compra.descuento)
       );
     }
 
+    // TOTALES
+
     lineas.push("");
+
     lineas.push(
-      "Subtotal productos: " +
-      precioCheckout(totales.total)
+      "Subtotal: " +
+      formatoPrecio(compra.subtotal)
     );
 
     lineas.push(
-      "Total sin despacho: " +
-      precioCheckout(totales.total)
+      "Total con descuentos: " +
+      formatoPrecio(compra.total)
+    );
+
+    lineas.push(
+      "Despacho: Por coordinar / pagar según corresponda"
     );
 
     lineas.push("");
-    lineas.push("🚚 *ENTREGA*");
+    lineas.push("🚚 *MODALIDAD DE ENTREGA*");
 
-    if (entrega === "despacho") {
+    // DESPACHO
+
+    if (tipoEntrega.value === "despacho") {
       lineas.push("Modalidad: Despacho por pagar");
 
       lineas.push(
-        "Dirección: " +
-        document.getElementById("direccion-despacho").value
+        "Dirección: " + direccion.value.trim()
       );
 
       lineas.push(
-        "Comuna: " +
-        document.getElementById("comuna-despacho").value
+        "Comuna: " + comuna.value.trim()
       );
+
+      if (referencias.value.trim()) {
+        lineas.push(
+          "Referencias: " + referencias.value.trim()
+        );
+      }
 
       lineas.push(
-        "Referencias: " +
-        document.getElementById("referencia-despacho").value.trim()
+        "Costo: " +
+        modalidadDespacho.selectedOptions[0].text
       );
+    }
 
-      lineas.push(
-        "Cotización: " +
-        document.getElementById("modalidad-despacho").selectedOptions[0].text
-      );
+    // PUNTO DE ENCUENTRO
 
-    } else if (entrega === "punto") {
+    if (tipoEntrega.value === "punto") {
       lineas.push("Modalidad: Punto de encuentro");
 
       lineas.push(
-        "Lugar: " +
-        document.getElementById("lugar-encuentro").value
+        "Lugar propuesto: " +
+        lugarEncuentro.value.trim()
       );
+
+      if (horarioEncuentro.value.trim()) {
+        lineas.push(
+          "Horario preferido: " +
+          horarioEncuentro.value.trim()
+        );
+      }
+    }
+
+    // ENTREGA A CONVENIR
+
+    if (tipoEntrega.value === "coordinar") {
+      lineas.push("Modalidad: Entrega a convenir");
 
       lineas.push(
-        "Horario: " +
-        document.getElementById("horario-encuentro").value
+        "Pendiente de coordinación con el cliente."
       );
-
-    } else {
-      lineas.push("Modalidad: Entrega a convenir");
     }
+
+    // PAGO
 
     lineas.push("");
-    lineas.push("💳 *PAGO*");
+    lineas.push("💳 *FORMA DE PAGO*");
 
     lineas.push(
-      pago === "whatsapp"
-        ? "Coordinar pago por WhatsApp"
-        : "Consulta de pago online"
+      "Coordinar pago por WhatsApp"
     );
 
-    const notas =
-      document.getElementById("notas-pedido").value.trim();
+    // NOTAS
 
-    if (notas) {
+    if (notas.value.trim()) {
       lineas.push("");
-      lineas.push("💌 *NOTAS*");
-      lineas.push(notas);
+      lineas.push("💌 *INFORMACIÓN ADICIONAL*");
+
+      lineas.push(notas.value.trim());
     }
+
+    // CIERRE
 
     lineas.push("");
     lineas.push(
@@ -377,44 +550,48 @@
     return lineas.join("\n");
   }
 
+  // =======================================
   // FINALIZAR PEDIDO
+  // =======================================
 
-  formulario.addEventListener("submit", event => {
+  formulario?.addEventListener("submit", event => {
     event.preventDefault();
 
-    const items = obtenerCarrito();
-
-    if (!items.length) {
-      alert("Tu carrito está vacío. 💗");
-      return;
-    }
-
-    if (!formulario.reportValidity()) return;
+    if (!validarDatos()) return;
 
     const mensaje = generarMensajePedido();
 
-    const url =
+    const enlace =
       "https://wa.me/" +
-      WHATSAPP_CHECKOUT +
+      WHATSAPP +
       "?text=" +
       encodeURIComponent(mensaje);
 
-    window.location.href = url;
+    // ABRIR WHATSAPP
+
+    window.location.href = enlace;
   });
 
-  // PAGO ONLINE DESHABILITADO
+  // =======================================
+  // PAGO ONLINE TODAVÍA NO DISPONIBLE
+  // =======================================
 
   if (botonOnline) {
     botonOnline.disabled = true;
+
     botonOnline.textContent =
       "💳 Pago online (próximamente)";
   }
 
-  // INICIALIZAR
+  // =======================================
+  // INICIALIZACIÓN
+  // =======================================
 
   actualizarOpcionesEntrega();
-  actualizarResumenCheckout();
+  actualizarResumen();
 
-  console.log("BONIPUFF: Checkout funcionando 💗");
+  console.log(
+    "BONIPUFF: Checkout iniciado correctamente 💗"
+  );
 
 })();
