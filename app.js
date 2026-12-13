@@ -1201,6 +1201,129 @@ function mostrarDestacados() {
 }
 
 // ======================================
+// COLECCIONES PÚBLICAS BONIPUFF
+// ======================================
+
+async function cargarColecciones() {
+
+  if (!contenedorColecciones) return;
+
+  contenedorColecciones.textContent =
+    "Cargando colecciones...";
+
+  const { data, error } = await db
+    .from("colecciones")
+    .select("*")
+    .eq("activo", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+
+    console.error(
+      "Error cargando colecciones:",
+      error
+    );
+
+    contenedorColecciones.textContent =
+      "No fue posible cargar las colecciones.";
+
+    return;
+  }
+
+  colecciones = data || [];
+
+  mostrarColecciones();
+}
+
+// ======================================
+// MOSTRAR COLECCIONES
+// ======================================
+
+function mostrarColecciones() {
+
+  if (!contenedorColecciones) return;
+
+  contenedorColecciones.replaceChildren();
+
+  if (!colecciones.length) {
+
+    const mensaje = document.createElement("p");
+
+    mensaje.textContent =
+      "Pronto tendremos nuevas colecciones. 💗";
+
+    contenedorColecciones.appendChild(mensaje);
+
+    return;
+  }
+
+  colecciones.forEach(coleccion => {
+
+    const tarjeta = document.createElement("button");
+
+    tarjeta.type = "button";
+    tarjeta.className = "coleccion-card";
+
+    const imagen = document.createElement("img");
+
+    imagen.src = coleccion.imagen_url ||
+      "https://placehold.co/400x300/f8d8e8/8054a8?text=BONIPUFF";
+
+    imagen.alt = coleccion.nombre;
+    imagen.loading = "lazy";
+
+    const nombre = document.createElement("h3");
+
+    nombre.textContent = coleccion.nombre;
+
+    const descripcion = document.createElement("p");
+
+    descripcion.textContent =
+      coleccion.descripcion || "";
+
+    tarjeta.append(
+      imagen,
+      nombre,
+      descripcion
+    );
+
+    tarjeta.addEventListener("click", () => {
+
+      coleccionActual = String(coleccion.id);
+
+      categoriaActual = "todos";
+
+      if (buscador) buscador.value = "";
+
+      actualizarFiltros();
+
+      mostrarProductos();
+
+      const tituloCatalogo =
+        document.getElementById("titulo-catalogo");
+
+      if (tituloCatalogo) {
+        tituloCatalogo.textContent =
+          "🌸 Colección: " + coleccion.nombre;
+      }
+
+      const catalogo =
+        document.getElementById("catalogo");
+
+      if (catalogo) {
+        catalogo.scrollIntoView({
+          behavior: "smooth"
+        });
+      }
+
+    });
+
+    contenedorColecciones.appendChild(tarjeta);
+
+  });
+}
+
+// ======================================
 // CARGAR PRODUCTOS DESDE SUPABASE
 // ======================================
 
