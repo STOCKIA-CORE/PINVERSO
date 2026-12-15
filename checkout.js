@@ -1,7 +1,7 @@
 
 /* =========================================
    BONIPUFF - CHECKOUT
-   Datos + Entrega + Resumen + WhatsApp
+   Supabase + Datos + Entrega + WhatsApp
 ========================================= */
 
 (() => {
@@ -12,6 +12,8 @@
   // =======================================
 
   const WHATSAPP = "56988018038";
+
+  let enviandoPedido = false;
 
   // =======================================
   // ELEMENTOS DEL FORMULARIO
@@ -59,8 +61,11 @@
   const botonOnline =
     document.getElementById("finalizar-online");
 
+  const botonEnviar =
+    formulario?.querySelector('[type="submit"]');
+
   // =======================================
-  // ELEMENTOS DE DATOS
+  // DATOS DEL CLIENTE
   // =======================================
 
   const campoNombre =
@@ -108,7 +113,8 @@
   // =======================================
 
   function obtenerCarrito() {
-    return Array.isArray(carrito)
+    return typeof carrito !== "undefined" &&
+      Array.isArray(carrito)
       ? carrito
       : [];
   }
@@ -125,7 +131,7 @@
     let cantidadPines = 0;
 
     items.forEach(item => {
-      const producto = item.producto;
+      const producto = item.producto || {};
 
       const cantidad =
         Number(item.cantidad) || 0;
@@ -210,8 +216,6 @@
       });
     }
 
-    // DESCUENTO
-
     if (compra.descuento > 0) {
       const descuento = document.createElement("p");
 
@@ -222,14 +226,10 @@
       resumenFinal.appendChild(descuento);
     }
 
-    // SUBTOTAL ORIGINAL
-
     if (subtotalFinal) {
       subtotalFinal.textContent =
         formatoPrecio(compra.subtotal);
     }
-
-    // DESPACHO
 
     if (despachoFinal) {
       despachoFinal.textContent =
@@ -238,8 +238,6 @@
           : "Por coordinar";
     }
 
-    // TOTAL CON DESCUENTO
-
     if (totalFinal) {
       totalFinal.textContent =
         formatoPrecio(compra.total);
@@ -247,10 +245,12 @@
   }
 
   // =======================================
-  // MOSTRAR OPCIONES DE ENTREGA
+  // OPCIONES DE ENTREGA
   // =======================================
 
   function actualizarOpcionesEntrega() {
+    if (!tipoEntrega) return;
+
     const tipo = tipoEntrega.value;
 
     if (opcionesDespacho) {
@@ -268,14 +268,9 @@
         tipo !== "coordinar";
     }
 
-    // Esta opción no se utiliza en las
-    // modalidades actuales del formulario.
-
     if (opcionesRetiro) {
       opcionesRetiro.hidden = true;
     }
-
-    // CAMPOS OBLIGATORIOS
 
     if (direccion) {
       direccion.required =
@@ -293,18 +288,10 @@
     }
   }
 
-  // =======================================
-  // CAMBIAR ENTREGA
-  // =======================================
-
   tipoEntrega?.addEventListener("change", () => {
     actualizarOpcionesEntrega();
     actualizarResumen();
   });
-
-  // =======================================
-  // ACTUALIZAR RESUMEN AUTOMÁTICAMENTE
-  // =======================================
 
   window.addEventListener(
     "bonipuff:carrito-actualizado",
@@ -344,7 +331,7 @@
   // =======================================
 
   function validarDatos() {
-    if (!formulario.reportValidity()) {
+    if (!formulario || !formulario.reportValidity()) {
       return false;
     }
 
@@ -356,16 +343,16 @@
       return false;
     }
 
-    if (!tipoEntrega.value) {
+    if (!tipoEntrega?.value) {
       alert("Selecciona una modalidad de entrega.");
-      tipoEntrega.focus();
+      tipoEntrega?.focus();
 
       return false;
     }
 
-    if (!metodoPago.value) {
+    if (!metodoPago?.value) {
       alert("Selecciona una forma de pago.");
-      metodoPago.focus();
+      metodoPago?.focus();
 
       return false;
     }
@@ -384,18 +371,172 @@
   }
 
   // =======================================
-  // GENERAR MENSAJE DE PEDIDO
+  // GENERAR CÓDIGO DE PEDIDO
   // =======================================
 
-  function generarMensajePedido() {
+  function generarCodigoPedido() {
+    const fecha = new Date();
+
+    const marcaTiempo =
+      fecha.getTime().toString(36).toUpperCase();
+
+    const aleatorio =
+      Math.random().toString(36)
+        .substring(2, 7).toUpperCase();
+
+    return "BP-" + marcaTiempo + "-" + aleatorio;
+  }
+
+  // =======================================
+  // PREPARAR PRODUCTOS PARA SUPABASE
+  // =======================================
+
+  function prepararProductos() {
+    return obtenerCarrito().map(item => {
+      const producto = item.producto || {};
+
+      const cantidad =
+        Number(item.cantidad) || 0;
+
+      const precio =
+        Number(producto.precio) || 0;
+
+      return {
+        producto_id: producto.id ?? null,
+        nombre: String(producto.nombre || ""),
+        categoria: String(producto.categoria || ""),
+        precio_unitario: precio,
+        cantidad: cantidad,
+        subtotal: precio * cantidad
+      };
+    });
+  }
+
+  // =======================================
+  // PREPARAR DATOS DE ENTREGA
+  // =======================================
+
+  function prepararDatosEntrega() {
+    const datos = {
+      direccion: "",
+      comuna: "",
+      referencias: "",
+      modalidad_despacho: "",
+      lugar_encuentro: "",
+      horario_encuentro: ""
+    };
+
+    if (tipoEntrega.value === "despacho") {
+      datos.direccion = direccion?.value.trim() || "";
+      datos.comuna = comuna?.value.trim() || "";
+
+      datos.referencias =
+        referencias?.value.trim() || "";
+
+      datos.modalidad_despacho =
+        modalidadDespacho?.selectedOptions?.[0]?.text || "";
+    }
+
+    if (tipoEntrega.value === "punto") {
+      datos.lugar_encuentro =
+        lugarEncuentro?.value.trim() || "";
+
+      datos.horario_encuentro =
+        horarioEncuentro?.value.trim() || "";
+    }
+
+    return datos;
+  }
+
+  // =======================================
+  // CONSTRUIR PEDIDO PARA SUPABASE
+  // =======================================
+
+  function construirPedido() {
+    const compra = calcularCompra();
+
+    return {
+      codigo_pedido: generarCodigoPedido(),
+
+      cliente_nombre:
+        campoNombre.value.trim(),
+
+      cliente_telefono:
+        campoTelefono.value.trim(),
+
+      cliente_email:
+        campoEmail.value.trim() || null,
+
+      productos:
+        prepararProductos(),
+
+      subtotal:
+        compra.subtotal,
+
+      descuento:
+        compra.descuento,
+
+      total:
+        compra.total,
+
+      modalidad_entrega:
+        tipoEntrega.value,
+
+      datos_entrega:
+        prepararDatosEntrega(),
+
+      metodo_pago:
+        metodoPago.value,
+
+      notas:
+        notas?.value.trim() || null,
+
+      estado:
+        "pendiente"
+    };
+  }
+
+  // =======================================
+  // GUARDAR PEDIDO EN SUPABASE
+  // =======================================
+
+  async function guardarPedido(pedido) {
+    if (typeof db === "undefined" || !db) {
+      throw new Error(
+        "No se encontró la conexión con Supabase. Revisa app.js."
+      );
+    }
+
+    const { error } = await db
+      .from("pedidos")
+      .insert(pedido);
+
+    if (error) {
+      console.error(
+        "BONIPUFF - Error al guardar pedido:",
+        error
+      );
+
+      throw error;
+    }
+
+    return true;
+  }
+
+  // =======================================
+  // GENERAR MENSAJE DE WHATSAPP
+  // =======================================
+
+  function generarMensajePedido(codigoPedido) {
     const items = obtenerCarrito();
     const compra = calcularCompra();
 
     const lineas = [];
 
-    // ENCABEZADO
-
     lineas.push("🌸 *NUEVO PEDIDO BONIPUFF*");
+    lineas.push("");
+    lineas.push("🎫 Código: " + codigoPedido);
+
     lineas.push("");
     lineas.push("👤 *DATOS DEL CLIENTE*");
 
@@ -412,8 +553,6 @@
         "Correo: " + campoEmail.value.trim()
       );
     }
-
-    // PRODUCTOS
 
     lineas.push("");
     lineas.push("🛍️ *PRODUCTOS DEL PEDIDO*");
@@ -437,8 +576,6 @@
       );
     });
 
-    // DESCUENTO
-
     if (compra.descuento > 0) {
       lineas.push("");
 
@@ -447,8 +584,6 @@
         formatoPrecio(compra.descuento)
       );
     }
-
-    // TOTALES
 
     lineas.push("");
 
@@ -462,14 +597,8 @@
       formatoPrecio(compra.total)
     );
 
-    lineas.push(
-      "Despacho: Por coordinar / pagar según corresponda"
-    );
-
     lineas.push("");
     lineas.push("🚚 *MODALIDAD DE ENTREGA*");
-
-    // DESPACHO
 
     if (tipoEntrega.value === "despacho") {
       lineas.push("Modalidad: Despacho por pagar");
@@ -494,8 +623,6 @@
       );
     }
 
-    // PUNTO DE ENCUENTRO
-
     if (tipoEntrega.value === "punto") {
       lineas.push("Modalidad: Punto de encuentro");
 
@@ -512,8 +639,6 @@
       }
     }
 
-    // ENTREGA A CONVENIR
-
     if (tipoEntrega.value === "coordinar") {
       lineas.push("Modalidad: Entrega a convenir");
 
@@ -522,8 +647,6 @@
       );
     }
 
-    // PAGO
-
     lineas.push("");
     lineas.push("💳 *FORMA DE PAGO*");
 
@@ -531,16 +654,12 @@
       "Coordinar pago por WhatsApp"
     );
 
-    // NOTAS
-
     if (notas.value.trim()) {
       lineas.push("");
       lineas.push("💌 *INFORMACIÓN ADICIONAL*");
 
       lineas.push(notas.value.trim());
     }
-
-    // CIERRE
 
     lineas.push("");
     lineas.push(
@@ -551,29 +670,80 @@
   }
 
   // =======================================
-  // FINALIZAR PEDIDO
+  // FINALIZAR COMPRA
   // =======================================
 
-  formulario?.addEventListener("submit", event => {
+  formulario?.addEventListener("submit", async event => {
     event.preventDefault();
+
+    if (enviandoPedido) return;
 
     if (!validarDatos()) return;
 
-    const mensaje = generarMensajePedido();
+    enviandoPedido = true;
 
-    const enlace =
-      "https://wa.me/" +
-      WHATSAPP +
-      "?text=" +
-      encodeURIComponent(mensaje);
+    const textoOriginal =
+      botonEnviar?.textContent;
 
-    // ABRIR WHATSAPP
+    if (botonEnviar) {
+      botonEnviar.disabled = true;
+      botonEnviar.textContent =
+        "Guardando pedido... 💗";
+    }
 
-    window.location.href = enlace;
+    try {
+      // 1. CONSTRUIR PEDIDO
+
+      const pedido = construirPedido();
+
+      // 2. GUARDAR EN SUPABASE
+
+      await guardarPedido(pedido);
+
+      console.log(
+        "BONIPUFF: Pedido registrado correctamente:",
+        pedido.codigo_pedido
+      );
+
+      // 3. GENERAR MENSAJE
+
+      const mensaje = generarMensajePedido(
+        pedido.codigo_pedido
+      );
+
+      const enlace =
+        "https://wa.me/" +
+        WHATSAPP +
+        "?text=" +
+        encodeURIComponent(mensaje);
+
+      // 4. ABRIR WHATSAPP SOLO SI SE GUARDÓ
+
+      window.location.assign(enlace);
+
+    } catch (error) {
+      console.error(
+        "BONIPUFF - No se pudo finalizar el pedido:",
+        error
+      );
+
+      alert(
+        "No pudimos registrar tu pedido en este momento. 💗\n\n" +
+        "Tus productos siguen en el carrito. Inténtalo nuevamente o contáctanos por WhatsApp."
+      );
+
+      enviandoPedido = false;
+
+      if (botonEnviar) {
+        botonEnviar.disabled = false;
+        botonEnviar.textContent =
+          textoOriginal || "Finalizar pedido";
+      }
+    }
   });
 
   // =======================================
-  // PAGO ONLINE TODAVÍA NO DISPONIBLE
+  // PAGO ONLINE NO DISPONIBLE
   // =======================================
 
   if (botonOnline) {
@@ -591,7 +761,7 @@
   actualizarResumen();
 
   console.log(
-    "BONIPUFF: Checkout iniciado correctamente 💗"
+    "BONIPUFF: Checkout conectado y preparado 💗"
   );
 
 })();
