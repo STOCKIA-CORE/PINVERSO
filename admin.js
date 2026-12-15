@@ -1181,6 +1181,26 @@ function mostrarPedido(pedido) {
     );
   });
 
+  // EDITAR PEDIDO
+  const botonEditar = document.createElement("button");
+  botonEditar.type = "button";
+  botonEditar.className = "button";
+  botonEditar.textContent = "✏️ Editar pedido";
+
+  botonEditar.addEventListener("click", () => {
+    editarPedido(pedido);
+  });
+
+  // EDITAR PEDIDO
+  const botonEditar = document.createElement("button");
+  botonEditar.type = "button";
+  botonEditar.className = "button";
+  botonEditar.textContent = "✏️ Editar pedido";
+
+  botonEditar.addEventListener("click", () => {
+    editarPedido(pedido);
+  });
+
   tarjeta.append(
     titulo,
     fecha,
@@ -1204,6 +1224,217 @@ function mostrarPedido(pedido) {
   );
 
   listaPedidos.appendChild(tarjeta);
+}
+
+// ======================================
+// EDITAR PEDIDO BONIPUFF
+// ======================================
+
+async function editarPedido(pedido) {
+  if (!(await verificarSesion())) {
+    alert("Sesión no autorizada.");
+    return;
+  }
+
+  // DATOS DEL CLIENTE
+
+  const cliente_nombre = prompt(
+    "Nombre del cliente:",
+    pedido.cliente_nombre || ""
+  );
+  if (cliente_nombre === null) return;
+
+  const cliente_telefono = prompt(
+    "Teléfono:",
+    pedido.cliente_telefono || ""
+  );
+  if (cliente_telefono === null) return;
+
+  const cliente_email = prompt(
+    "Correo electrónico:",
+    pedido.cliente_email || ""
+  );
+  if (cliente_email === null) return;
+
+  // PRODUCTOS
+
+  const productosTexto = prompt(
+    "Productos del pedido (JSON):\nPuedes modificar nombres, cantidades y precios.\n\nEjemplo:\n[{\"nombre\":\"Peluche\",\"cantidad\":2,\"precio\":5000}]",
+    JSON.stringify(pedido.productos || [], null, 2)
+  );
+
+  if (productosTexto === null) return;
+
+  let productos;
+
+  try {
+    productos = JSON.parse(productosTexto);
+
+    if (
+      !Array.isArray(productos) ||
+      productos.some(item =>
+        !item || typeof item !== "object" || Array.isArray(item)
+      )
+    ) {
+      throw new Error("Formato incorrecto.");
+    }
+
+    productos.forEach(item => {
+      const cantidad = Number(
+        item.cantidad ?? item.quantity ?? item.qty ?? 1
+      );
+
+      const precio = Number(
+        item.precio ?? item.price ?? item.precio_unitario ?? 0
+      );
+
+      if (
+        !Number.isInteger(cantidad) ||
+        cantidad < 1 ||
+        !Number.isFinite(precio) ||
+        precio < 0
+      ) {
+        throw new Error("Revisa las cantidades y precios.");
+      }
+
+      const subtotal = precio * cantidad;
+
+      if ("cantidad" in item) item.cantidad = cantidad;
+      else if ("quantity" in item) item.quantity = cantidad;
+      else if ("qty" in item) item.qty = cantidad;
+      else item.cantidad = cantidad;
+
+      if ("precio" in item) item.precio = precio;
+      else if ("price" in item) item.price = precio;
+      else if ("precio_unitario" in item) item.precio_unitario = precio;
+      else item.precio = precio;
+
+      item.subtotal = subtotal;
+    });
+
+  } catch (error) {
+    alert("Error en los productos: " + error.message);
+    return;
+  }
+
+  // CALCULAR TOTALES
+
+  const subtotal = productos.reduce(
+    (suma, item) => suma + Number(item.subtotal || 0),
+    0
+  );
+
+  const descuentoTexto = prompt(
+    "Descuento en CLP:",
+    Number(pedido.descuento || 0)
+  );
+
+  if (descuentoTexto === null) return;
+
+  const descuento = Number(descuentoTexto);
+
+  if (
+    !Number.isInteger(descuento) ||
+    descuento < 0 ||
+    descuento > subtotal
+  ) {
+    alert("El descuento no es válido.");
+    return;
+  }
+
+  const total = subtotal - descuento;
+
+  // ENTREGA Y PAGO
+
+  const modalidad_entrega = prompt(
+    "Modalidad de entrega:",
+    pedido.modalidad_entrega || ""
+  );
+  if (modalidad_entrega === null) return;
+
+  const datosEntregaTexto = prompt(
+    "Datos de entrega (JSON):",
+    JSON.stringify(pedido.datos_entrega || {}, null, 2)
+  );
+
+  if (datosEntregaTexto === null) return;
+
+  let datos_entrega;
+
+  try {
+    datos_entrega = JSON.parse(datosEntregaTexto);
+
+    if (
+      !datos_entrega ||
+      typeof datos_entrega !== "object" ||
+      Array.isArray(datos_entrega)
+    ) {
+      throw new Error("Debe ser un objeto JSON.");
+    }
+  } catch (error) {
+    alert("Datos de entrega incorrectos: " + error.message);
+    return;
+  }
+
+  const metodo_pago = prompt(
+    "Método de pago:",
+    pedido.metodo_pago || ""
+  );
+  if (metodo_pago === null) return;
+
+  const notas = prompt(
+    "Notas del pedido:",
+    pedido.notas || ""
+  );
+  if (notas === null) return;
+
+  // CONFIRMAR CAMBIOS
+
+  const confirmar = confirm(
+    "¿Guardar los cambios del pedido?\n\n" +
+    "Subtotal: " + formatoPrecioPedido(subtotal) + "\n" +
+    "Descuento: " + formatoPrecioPedido(descuento) + "\n" +
+    "TOTAL: " + formatoPrecioPedido(total)
+  );
+
+  if (!confirmar) return;
+
+  // ACTUALIZAR SUPABASE
+
+  const actualizacion = {
+    cliente_nombre: cliente_nombre.trim(),
+    cliente_telefono: cliente_telefono.trim(),
+    cliente_email: cliente_email.trim(),
+    productos,
+    subtotal,
+    descuento,
+    total,
+    modalidad_entrega: modalidad_entrega.trim(),
+    datos_entrega,
+    metodo_pago: metodo_pago.trim(),
+    notas: notas.trim()
+  };
+
+  const { data, error } = await db
+    .from("pedidos")
+    .update(actualizacion)
+    .eq("id", pedido.id)
+    .select("id");
+
+  if (error) {
+    console.error("Error al editar pedido:", error);
+    alert("No se pudo actualizar el pedido: " + error.message);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    alert("No se confirmó la actualización. Revisa los permisos de Supabase.");
+    return;
+  }
+
+  alert("¡Pedido actualizado correctamente! 💗");
+
+  await cargarPedidos();
 }
 
 // ======================================
