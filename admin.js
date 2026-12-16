@@ -130,43 +130,81 @@ async function verificarAdministrador() {
   return true;
 }
 
-// ======================================
-// INICIAR SESIÓN
-// ======================================
+
+ // ======================================
+ // INICIAR SESIÓN - DIAGNÓSTICO
+ // ======================================
 
 document.getElementById("login-form")
 .addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  mensaje(loginMessage, "Verificando acceso...");
+  const boton = event.currentTarget.querySelector(
+    'button[type="submit"]'
+  );
 
-  const email = document.getElementById("email").value;
-  const password = document.getElementById("password").value;
+  if (boton) boton.disabled = true;
 
-  const { error } = await db.auth.signInWithPassword({
-    email,
-    password
-  });
+  try {
+    mensaje(loginMessage, "1. Verificando credenciales...");
 
-  if (error) {
-    mensaje(loginMessage, "No se pudo iniciar sesión. Revisa tus datos.");
-    return;
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    mensaje(loginMessage, "2. Comprobando autorización...");
+
+    const user = data.user;
+
+    if (!user || user.id !== ADMIN_UID) {
+      throw new Error("El UID del usuario no coincide.");
+    }
+
+    const { data: admin, error: adminError } = await db
+      .from("administradores")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (adminError) throw adminError;
+
+    if (!admin) {
+      throw new Error("Administrador no encontrado.");
+    }
+
+    mensaje(loginMessage, "3. Acceso autorizado. Abriendo panel...");
+
+    loginPanel.hidden = true;
+    adminPanel.hidden = false;
+
+    mensaje(loginMessage, "");
+
+    try {
+      await cargarTodo();
+      console.log("BONIPUFF: panel cargado correctamente.");
+    } catch (errorCarga) {
+      console.error("Error cargando panel:", errorCarga);
+      alert("Entraste a administración, pero hubo un error cargando los datos: " + errorCarga.message);
+    }
+
+  } catch (error) {
+    console.error("Error de acceso:", error);
+
+    loginPanel.hidden = false;
+    adminPanel.hidden = true;
+
+    mensaje(loginMessage, "Error: " + error.message);
+
+  } finally {
+    if (boton) boton.disabled = false;
   }
-
-  console.log("Inicio de sesión correcto.");
-
-const autorizado = await verificarAdministrador();
-
-console.log("Resultado autorización:", autorizado);
-
-mensaje(
-  loginMessage,
-  autorizado ? "" : "Acceso no autorizado."
-);
-
-if (autorizado) {
-  console.log("Panel administrativo cargado.");
-}
+});
 
 // ======================================
 // CERRAR SESIÓN
