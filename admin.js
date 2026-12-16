@@ -1182,232 +1182,742 @@ function mostrarPedido(pedido) {
   listaPedidos.appendChild(tarjeta);
 }
 
+
 // ======================================
-// EDITAR PEDIDO
+// EDITOR VISUAL DE PEDIDOS BONIPUFF
 // ======================================
 
+let pedidoEnEdicion = null;
+let productosEditables = [];
+
+// Crear elemento de forma segura
+function crearCampoPedido(label, valor, tipo = "text") {
+  const contenedor = document.createElement("label");
+  contenedor.style.display = "block";
+  contenedor.style.marginBottom = "12px";
+
+  const titulo = document.createElement("span");
+  titulo.textContent = label;
+  titulo.style.display = "block";
+  titulo.style.fontWeight = "600";
+  titulo.style.marginBottom = "5px";
+
+  const campo = document.createElement("input");
+  campo.type = tipo;
+  campo.value = valor ?? "";
+  campo.style.width = "100%";
+  campo.style.boxSizing = "border-box";
+  campo.style.padding = "12px";
+  campo.style.border = "1px solid #e5c8d8";
+  campo.style.borderRadius = "10px";
+  campo.style.fontSize = "16px";
+
+  contenedor.append(titulo, campo);
+  contenedor.campo = campo;
+
+  return contenedor;
+}
+
+// Crear botón del editor
+function botonEditor(texto, accion, color = "#9874bd") {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.textContent = texto;
+  boton.style.background = color;
+  boton.style.color = "#fff";
+  boton.style.border = "none";
+  boton.style.padding = "11px 14px";
+  boton.style.borderRadius = "10px";
+  boton.style.fontSize = "14px";
+  boton.style.cursor = "pointer";
+  boton.addEventListener("click", accion);
+
+  return boton;
+}
+
+// Crear campo de texto multilínea
+function crearAreaPedido(label, valor) {
+  const contenedor = document.createElement("label");
+  contenedor.style.display = "block";
+  contenedor.style.marginBottom = "12px";
+
+  const titulo = document.createElement("span");
+  titulo.textContent = label;
+  titulo.style.display = "block";
+  titulo.style.fontWeight = "600";
+  titulo.style.marginBottom = "5px";
+
+  const campo = document.createElement("textarea");
+  campo.value = valor ?? "";
+  campo.rows = 3;
+  campo.style.width = "100%";
+  campo.style.boxSizing = "border-box";
+  campo.style.padding = "12px";
+  campo.style.border = "1px solid #e5c8d8";
+  campo.style.borderRadius = "10px";
+  campo.style.fontSize = "15px";
+
+  contenedor.append(titulo, campo);
+  contenedor.campo = campo;
+
+  return contenedor;
+}
+
+// Crear editor
 async function editarPedido(pedido) {
   if (!(await verificarSesion())) {
     alert("Sesión no autorizada.");
     return;
   }
 
+  pedidoEnEdicion = pedido;
+
+  productosEditables = Array.isArray(pedido.productos)
+    ? pedido.productos.map(item => ({ ...item }))
+    : [];
+
+  const fondo = document.createElement("div");
+  fondo.id = "bonipuff-editor-pedido";
+
+  Object.assign(fondo.style, {
+    position: "fixed",
+    inset: "0",
+    zIndex: "99999",
+    background: "rgba(30,15,25,.65)",
+    overflowY: "auto",
+    padding: "12px",
+    boxSizing: "border-box"
+  });
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    background: "#fff7fb",
+    color: "#493444",
+    maxWidth: "650px",
+    width: "100%",
+    margin: "15px auto",
+    padding: "18px",
+    borderRadius: "18px",
+    boxSizing: "border-box",
+    boxShadow: "0 8px 35px rgba(0,0,0,.2)"
+  });
+
+  fondo.appendChild(panel);
+
+  function cerrarEditor() {
+    fondo.remove();
+    pedidoEnEdicion = null;
+    productosEditables = [];
+  }
+
+  const encabezado = document.createElement("h2");
+  encabezado.textContent =
+    "✏️ Editar pedido " +
+    (pedido.codigo_pedido || pedido.id);
+
+  encabezado.style.marginTop = "0";
+
+  const cerrar = botonEditor("✕ Cerrar", cerrarEditor, "#777");
+
+  const encabezadoFila = document.createElement("div");
+  encabezadoFila.style.display = "flex";
+  encabezadoFila.style.justifyContent = "space-between";
+  encabezadoFila.style.alignItems = "center";
+  encabezadoFila.style.gap = "10px";
+
+  encabezadoFila.append(encabezado, cerrar);
+  panel.appendChild(encabezadoFila);
+
+  // ----------------------------------
   // DATOS DEL CLIENTE
+  // ----------------------------------
 
-  const cliente_nombre = prompt(
-    "Nombre del cliente:",
-    pedido.cliente_nombre || ""
+  const tituloCliente = document.createElement("h3");
+  tituloCliente.textContent = "👤 Datos del cliente";
+  panel.appendChild(tituloCliente);
+
+  const campoNombre = crearCampoPedido(
+    "Nombre",
+    pedido.cliente_nombre
   );
 
-  if (cliente_nombre === null) return;
-
-  const cliente_telefono = prompt(
-    "Teléfono:",
-    pedido.cliente_telefono || ""
+  const campoTelefono = crearCampoPedido(
+    "Teléfono",
+    pedido.cliente_telefono
   );
 
-  if (cliente_telefono === null) return;
-
-  const cliente_email = prompt(
-    "Correo electrónico:",
-    pedido.cliente_email || ""
+  const campoEmail = crearCampoPedido(
+    "Correo electrónico",
+    pedido.cliente_email
   );
 
-  if (cliente_email === null) return;
-
-  // PRODUCTOS
-
-  const productosTexto = prompt(
-    "Productos del pedido (JSON):\n\n" +
-    "Puedes modificar nombres, cantidades y precios.\n\n" +
-    "Ejemplo:\n" +
-    '[{"nombre":"Peluche","cantidad":2,"precio":5000}]',
-    JSON.stringify(pedido.productos || [], null, 2)
+  panel.append(
+    campoNombre,
+    campoTelefono,
+    campoEmail
   );
 
-  if (productosTexto === null) return;
+  // ----------------------------------
+  // AGREGAR PRODUCTOS DEL CATÁLOGO
+  // ----------------------------------
 
-  let productos;
+  const tituloCatalogo = document.createElement("h3");
+  tituloCatalogo.textContent = "🛍️ Agregar desde el catálogo";
+  panel.appendChild(tituloCatalogo);
 
-  try {
-    productos = JSON.parse(productosTexto);
+  const selectorProducto = document.createElement("select");
 
-    if (
-      !Array.isArray(productos) ||
-      productos.some(item =>
-        !item || typeof item !== "object" || Array.isArray(item)
-      )
-    ) {
-      throw new Error("Formato de productos incorrecto.");
+  Object.assign(selectorProducto.style, {
+    width: "100%",
+    padding: "12px",
+    borderRadius: "10px",
+    border: "1px solid #e5c8d8",
+    fontSize: "16px",
+    marginBottom: "10px"
+  });
+
+  const opcionInicial = document.createElement("option");
+  opcionInicial.value = "";
+  opcionInicial.textContent = "Selecciona un producto...";
+  selectorProducto.appendChild(opcionInicial);
+
+  productosAdmin
+    .filter(producto => producto.activo)
+    .forEach(producto => {
+      const opcion = document.createElement("option");
+      opcion.value = String(producto.id);
+      opcion.textContent =
+        producto.nombre + " — " +
+        formatoPrecioPedido(producto.precio);
+
+      selectorProducto.appendChild(opcion);
+    });
+
+  const botonAgregarCatalogo = botonEditor(
+    "＋ Agregar producto del catálogo",
+    () => {
+      const producto = productosAdmin.find(
+        p => String(p.id) === selectorProducto.value
+      );
+
+      if (!producto) {
+        alert("Selecciona un producto.");
+        return;
+      }
+
+      productosEditables.push({
+        nombre: producto.nombre,
+        cantidad: 1,
+        precio: Number(producto.precio),
+        subtotal: Number(producto.precio),
+        producto_id: producto.id
+      });
+
+      selectorProducto.value = "";
+      mostrarLineasProductos();
     }
+  );
 
-    productos.forEach(item => {
-      const cantidad = obtenerCantidadItem(item);
-      const precio = obtenerPrecioItem(item);
+  panel.append(selectorProducto, botonAgregarCatalogo);
+
+  // ----------------------------------
+  // AGREGAR PRODUCTO MANUAL
+  // ----------------------------------
+
+  const tituloManual = document.createElement("h3");
+  tituloManual.textContent = "✍️ Agregar producto manual";
+  panel.appendChild(tituloManual);
+
+  const manualNombre = crearCampoPedido(
+    "Nombre del producto",
+    ""
+  );
+
+  const manualPrecio = crearCampoPedido(
+    "Precio unitario (CLP)",
+    "0",
+    "number"
+  );
+
+  const manualCantidad = crearCampoPedido(
+    "Cantidad",
+    "1",
+    "number"
+  );
+
+  const botonAgregarManual = botonEditor(
+    "＋ Agregar producto manual",
+    () => {
+      const nombre = manualNombre.campo.value.trim();
+      const precio = Number(manualPrecio.campo.value);
+      const cantidad = Number(manualCantidad.campo.value);
 
       if (
-        !Number.isInteger(cantidad) ||
+        !nombre ||
+        !Number.isSafeInteger(precio) ||
+        precio < 0 ||
+        !Number.isSafeInteger(cantidad) ||
+        cantidad < 1
+      ) {
+        alert("Revisa el nombre, precio y cantidad.");
+        return;
+      }
+
+      productosEditables.push({
+        nombre,
+        cantidad,
+        precio,
+        subtotal: precio * cantidad,
+        tipo: "manual"
+      });
+
+      manualNombre.campo.value = "";
+      manualPrecio.campo.value = "0";
+      manualCantidad.campo.value = "1";
+
+      mostrarLineasProductos();
+    }
+  );
+
+  panel.append(
+    manualNombre,
+    manualPrecio,
+    manualCantidad,
+    botonAgregarManual
+  );
+
+  // ----------------------------------
+  // LISTA DE PRODUCTOS
+  // ----------------------------------
+
+  const tituloDetalle = document.createElement("h3");
+  tituloDetalle.textContent = "📦 Detalle del pedido";
+  panel.appendChild(tituloDetalle);
+
+  const lista = document.createElement("div");
+  panel.appendChild(lista);
+
+  // ----------------------------------
+  // TOTALES
+  // ----------------------------------
+
+  const campoDescuento = crearCampoPedido(
+    "Descuento en CLP",
+    Number(pedido.descuento || 0),
+    "number"
+  );
+
+  const resumen = document.createElement("div");
+
+  Object.assign(resumen.style, {
+    background: "#fff",
+    padding: "14px",
+    borderRadius: "12px",
+    marginTop: "15px",
+    border: "1px solid #f0d5e2"
+  });
+
+  const subtotalTexto = document.createElement("p");
+  const descuentoTexto = document.createElement("p");
+  const totalTexto = document.createElement("h2");
+
+  resumen.append(
+    subtotalTexto,
+    descuentoTexto,
+    totalTexto
+  );
+
+  panel.append(campoDescuento, resumen);
+
+  function calcularSubtotal() {
+    return productosEditables.reduce(
+      (suma, item) =>
+        suma +
+        obtenerPrecioItem(item) *
+        obtenerCantidadItem(item),
+      0
+    );
+  }
+
+  function actualizarResumen() {
+    const subtotal = calcularSubtotal();
+    const descuento = Number(campoDescuento.campo.value || 0);
+
+    subtotalTexto.textContent =
+      "Subtotal: " + formatoPrecioPedido(subtotal);
+
+    descuentoTexto.textContent =
+      "Descuento: " + formatoPrecioPedido(descuento);
+
+    totalTexto.textContent =
+      "TOTAL: " +
+      formatoPrecioPedido(subtotal - descuento);
+
+    totalTexto.style.color = "#9874bd";
+  }
+
+  campoDescuento.campo.addEventListener(
+    "input",
+    actualizarResumen
+  );
+
+  // ----------------------------------
+  // MOSTRAR Y EDITAR PRODUCTOS
+  // ----------------------------------
+
+  function mostrarLineasProductos() {
+    lista.replaceChildren();
+
+    if (!productosEditables.length) {
+      const vacio = document.createElement("p");
+      vacio.textContent =
+        "Todavía no hay productos en este pedido.";
+
+      lista.appendChild(vacio);
+    }
+
+    productosEditables.forEach((item, indice) => {
+      const tarjeta = document.createElement("div");
+
+      Object.assign(tarjeta.style, {
+        background: "#fff",
+        border: "1px solid #eed5e1",
+        borderRadius: "12px",
+        padding: "12px",
+        marginBottom: "12px"
+      });
+
+      const nombre = crearCampoPedido(
+        "Nombre",
+        obtenerNombreItem(item)
+      );
+
+      nombre.campo.addEventListener("input", () => {
+        const valor = nombre.campo.value;
+
+        if ("nombre" in item) item.nombre = valor;
+        else if ("name" in item) item.name = valor;
+        else if ("producto" in item) item.producto = valor;
+        else item.nombre = valor;
+
+        actualizarResumen();
+      });
+
+      const precio = crearCampoPedido(
+        "Precio unitario",
+        obtenerPrecioItem(item),
+        "number"
+      );
+
+      precio.campo.addEventListener("input", () => {
+        establecerPrecioItem(
+          item,
+          Number(precio.campo.value)
+        );
+
+        actualizarResumen();
+        actualizarImporte();
+      });
+
+      const cantidad = document.createElement("div");
+
+      Object.assign(cantidad.style, {
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        margin: "12px 0"
+      });
+
+      const botonMenos = botonEditor("−", () => {
+        const nueva = obtenerCantidadItem(item) - 1;
+
+        if (nueva < 1) return;
+
+        establecerCantidadItem(item, nueva);
+        cantidadValor.textContent = nueva;
+        actualizarImporte();
+        actualizarResumen();
+      });
+
+      const cantidadValor = document.createElement("strong");
+      cantidadValor.textContent = obtenerCantidadItem(item);
+
+      const botonMas = botonEditor("＋", () => {
+        const nueva = obtenerCantidadItem(item) + 1;
+
+        if (!Number.isSafeInteger(nueva)) return;
+
+        establecerCantidadItem(item, nueva);
+        cantidadValor.textContent = nueva;
+        actualizarImporte();
+        actualizarResumen();
+      });
+
+      const etiquetaCantidad = document.createElement("span");
+      etiquetaCantidad.textContent = "Cantidad:";
+
+      cantidad.append(
+        etiquetaCantidad,
+        botonMenos,
+        cantidadValor,
+        botonMas
+      );
+
+      const importe = document.createElement("p");
+
+      function actualizarImporte() {
+        importe.textContent =
+          "Importe: " +
+          formatoPrecioPedido(
+            obtenerPrecioItem(item) *
+            obtenerCantidadItem(item)
+          );
+      }
+
+      actualizarImporte();
+
+      const eliminar = botonEditor(
+        "🗑️ Quitar producto",
+        () => {
+          productosEditables.splice(indice, 1);
+          mostrarLineasProductos();
+        },
+        "#c45b80"
+      );
+
+      tarjeta.append(
+        nombre,
+        precio,
+        cantidad,
+        importe,
+        eliminar
+      );
+
+      lista.appendChild(tarjeta);
+    });
+
+    actualizarResumen();
+  }
+
+  mostrarLineasProductos();
+
+  // ----------------------------------
+  // ENTREGA Y PAGO
+  // ----------------------------------
+
+  const tituloEntrega = document.createElement("h3");
+  tituloEntrega.textContent = "🚚 Entrega y pago";
+  panel.appendChild(tituloEntrega);
+
+  const campoModalidad = crearCampoPedido(
+    "Modalidad de entrega",
+    pedido.modalidad_entrega
+  );
+
+  const campoPago = crearCampoPedido(
+    "Método de pago",
+    pedido.metodo_pago
+  );
+
+  const campoDatosEntrega = crearAreaPedido(
+    "Datos de entrega (JSON)",
+    JSON.stringify(pedido.datos_entrega || {}, null, 2)
+  );
+
+  const campoNotas = crearAreaPedido(
+    "Notas",
+    pedido.notas
+  );
+
+  panel.append(
+    campoModalidad,
+    campoPago,
+    campoDatosEntrega,
+    campoNotas
+  );
+
+  // ----------------------------------
+  // GUARDAR PEDIDO
+  // ----------------------------------
+
+  const botonGuardar = botonEditor(
+    "💗 Guardar cambios del pedido",
+    guardarCambios,
+    "#9874bd"
+  );
+
+  botonGuardar.style.width = "100%";
+  botonGuardar.style.padding = "15px";
+  botonGuardar.style.marginTop = "15px";
+  botonGuardar.style.fontSize = "16px";
+
+  panel.appendChild(botonGuardar);
+
+  const botonCancelar = botonEditor(
+    "Cancelar",
+    cerrarEditor,
+    "#777"
+  );
+
+  botonCancelar.style.width = "100%";
+  botonCancelar.style.marginTop = "10px";
+
+  panel.appendChild(botonCancelar);
+
+  document.body.appendChild(fondo);
+
+  // ----------------------------------
+  // GUARDAR EN SUPABASE
+  // ----------------------------------
+
+  async function guardarCambios() {
+    if (!(await verificarSesion())) {
+      alert("Sesión no autorizada.");
+      return;
+    }
+
+    const cliente_nombre = campoNombre.campo.value.trim();
+    const cliente_telefono = campoTelefono.campo.value.trim();
+    const cliente_email = campoEmail.campo.value.trim();
+
+    if (!cliente_nombre) {
+      alert("El nombre del cliente es obligatorio.");
+      return;
+    }
+
+    if (!productosEditables.length) {
+      alert("El pedido debe tener al menos un producto.");
+      return;
+    }
+
+    const productos = productosEditables.map(item => {
+      const copia = { ...item };
+
+      const nombre = obtenerNombreItem(copia).trim();
+      const cantidad = obtenerCantidadItem(copia);
+      const precio = obtenerPrecioItem(copia);
+
+      if (!nombre) {
+        throw new Error("Hay un producto sin nombre.");
+      }
+
+      if (
+        !Number.isSafeInteger(cantidad) ||
         cantidad < 1 ||
         !Number.isSafeInteger(precio) ||
         precio < 0
       ) {
-        throw new Error("Revisa las cantidades y precios.");
+        throw new Error(
+          "Revisa los precios y cantidades de los productos."
+        );
       }
 
-      const nombre = obtenerNombreItem(item);
+      establecerCantidadItem(copia, cantidad);
+      establecerPrecioItem(copia, precio);
 
-      if (!nombre.trim()) {
-        throw new Error("Cada producto necesita un nombre.");
-      }
+      copia.subtotal = cantidad * precio;
 
-      establecerCantidadItem(item, cantidad);
-      establecerPrecioItem(item, precio);
-
-      item.subtotal = precio * cantidad;
+      return copia;
     });
 
-    const sumaProductos = productos.reduce(
+    const subtotal = productos.reduce(
       (suma, item) => suma + item.subtotal,
       0
     );
 
-    if (!Number.isSafeInteger(sumaProductos)) {
-      throw new Error("El total de productos es demasiado grande.");
-    }
-
-  } catch (error) {
-    alert("Error en los productos: " + error.message);
-    return;
-  }
-
-  // CALCULAR TOTALES
-
-  const subtotal = productos.reduce(
-    (suma, item) => suma + Number(item.subtotal || 0),
-    0
-  );
-
-  const descuentoTexto = prompt(
-    "Descuento en CLP:",
-    Number(pedido.descuento || 0)
-  );
-
-  if (descuentoTexto === null) return;
-
-  const descuento = Number(descuentoTexto);
-
-  if (
-    !Number.isSafeInteger(descuento) ||
-    descuento < 0 ||
-    descuento > subtotal
-  ) {
-    alert("El descuento no es válido.");
-    return;
-  }
-
-  const total = subtotal - descuento;
-
-  // ENTREGA
-
-  const modalidad_entrega = prompt(
-    "Modalidad de entrega:",
-    pedido.modalidad_entrega || ""
-  );
-
-  if (modalidad_entrega === null) return;
-
-  const datosEntregaTexto = prompt(
-    "Datos de entrega (JSON):",
-    JSON.stringify(pedido.datos_entrega || {}, null, 2)
-  );
-
-  if (datosEntregaTexto === null) return;
-
-  let datos_entrega;
-
-  try {
-    datos_entrega = JSON.parse(datosEntregaTexto);
+    const descuento = Number(campoDescuento.campo.value);
 
     if (
-      !datos_entrega ||
-      typeof datos_entrega !== "object" ||
-      Array.isArray(datos_entrega)
+      !Number.isSafeInteger(subtotal) ||
+      !Number.isSafeInteger(descuento) ||
+      descuento < 0 ||
+      descuento > subtotal
     ) {
-      throw new Error("Debe ser un objeto JSON.");
+      alert("El descuento o subtotal no son válidos.");
+      return;
     }
 
-  } catch (error) {
-    alert("Datos de entrega incorrectos: " + error.message);
-    return;
-  }
+    const total = subtotal - descuento;
 
-  const metodo_pago = prompt(
-    "Método de pago:",
-    pedido.metodo_pago || ""
-  );
+    let datos_entrega;
 
-  if (metodo_pago === null) return;
+    try {
+      datos_entrega = JSON.parse(
+        campoDatosEntrega.campo.value || "{}"
+      );
 
-  const notas = prompt(
-    "Notas del pedido:",
-    pedido.notas || ""
-  );
+      if (
+        !datos_entrega ||
+        typeof datos_entrega !== "object" ||
+        Array.isArray(datos_entrega)
+      ) {
+        throw new Error("Debe ser un objeto JSON.");
+      }
+    } catch (error) {
+      alert("Revisa los datos de entrega: " + error.message);
+      return;
+    }
 
-  if (notas === null) return;
-
-  // CONFIRMAR
-
-  const confirmar = confirm(
-    "¿Guardar los cambios del pedido?\n\n" +
-    "Cliente: " + cliente_nombre.trim() + "\n" +
-    "Productos: " + productos.length + "\n" +
-    "Subtotal: " + formatoPrecioPedido(subtotal) + "\n" +
-    "Descuento: " + formatoPrecioPedido(descuento) + "\n" +
-    "TOTAL: " + formatoPrecioPedido(total) + "\n\n" +
-    "El pedido existente será actualizado."
-  );
-
-  if (!confirmar) return;
-
-  // ACTUALIZAR EL MISMO REGISTRO
-
-  const actualizacion = {
-    cliente_nombre: cliente_nombre.trim(),
-    cliente_telefono: cliente_telefono.trim(),
-    cliente_email: cliente_email.trim(),
-    productos,
-    subtotal,
-    descuento,
-    total,
-    modalidad_entrega: modalidad_entrega.trim(),
-    datos_entrega,
-    metodo_pago: metodo_pago.trim(),
-    notas: notas.trim()
-  };
-
-  const { data, error } = await db
-    .from("pedidos")
-    .update(actualizacion)
-    .eq("id", pedido.id)
-    .select("id");
-
-  if (error) {
-    console.error("Error al editar pedido:", error);
-    alert("No se pudo actualizar el pedido: " + error.message);
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    alert(
-      "No se confirmó la actualización. " +
-      "Revisa los permisos de Supabase."
+    const confirmar = confirm(
+      "¿Guardar los cambios de este pedido?\n\n" +
+      "Cliente: " + cliente_nombre + "\n" +
+      "Productos: " + productos.length + "\n" +
+      "Subtotal: " + formatoPrecioPedido(subtotal) + "\n" +
+      "Descuento: " + formatoPrecioPedido(descuento) + "\n" +
+      "Total: " + formatoPrecioPedido(total) + "\n\n" +
+      "Se actualizará el pedido existente."
     );
-    return;
+
+    if (!confirmar) return;
+
+    botonGuardar.disabled = true;
+    botonGuardar.textContent = "Guardando...";
+
+    try {
+      const actualizacion = {
+        cliente_nombre,
+        cliente_telefono,
+        cliente_email,
+        productos,
+        subtotal,
+        descuento,
+        total,
+        modalidad_entrega: campoModalidad.campo.value.trim(),
+        datos_entrega,
+        metodo_pago: campoPago.campo.value.trim(),
+        notas: campoNotas.campo.value.trim()
+      };
+
+      const { data, error } = await db
+        .from("pedidos")
+        .update(actualizacion)
+        .eq("id", pedido.id)
+        .select("id");
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        throw new Error(
+          "No se confirmó la actualización. Revisa los permisos."
+        );
+      }
+
+      alert("¡Pedido actualizado correctamente! 💗");
+
+      cerrarEditor();
+      await cargarPedidos();
+
+    } catch (error) {
+      console.error("Error al guardar pedido:", error);
+
+      alert("No se pudo guardar: " + error.message);
+
+      botonGuardar.disabled = false;
+      botonGuardar.textContent =
+        "💗 Guardar cambios del pedido";
+    }
   }
-
-  alert("¡Pedido actualizado correctamente! 💗");
-
-  await cargarPedidos();
 }
 
 // ======================================
