@@ -153,13 +153,20 @@ document.getElementById("login-form")
     return;
   }
 
-  const autorizado = await verificarAdministrador();
+  console.log("Inicio de sesión correcto.");
 
-  mensaje(
-    loginMessage,
-    autorizado ? "" : "Acceso no autorizado."
-  );
-});
+const autorizado = await verificarAdministrador();
+
+console.log("Resultado autorización:", autorizado);
+
+mensaje(
+  loginMessage,
+  autorizado ? "" : "Acceso no autorizado."
+);
+
+if (autorizado) {
+  console.log("Panel administrativo cargado.");
+}
 
 // ======================================
 // CERRAR SESIÓN
