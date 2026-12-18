@@ -35,6 +35,7 @@ const selectorColeccion = document.getElementById("product-collection");
 
 let colecciones = [];
 let productosAdmin = [];
+let pedidosAdmin = [];
 
 const ESTADOS_PEDIDO = [
   "pendiente",
@@ -656,7 +657,7 @@ async function cargarProductos() {
   }
 
   productosAdmin = data || [];
-
+  actualizarDashboard();
   mostrarProductos();
   mostrarColecciones();
 }
@@ -1223,6 +1224,8 @@ async function cargarPedidos() {
   }
 
   listaPedidos.replaceChildren();
+  pedidosAdmin = data || [];
+actualizarDashboard();
 
   if (!data || data.length === 0) {
     listaPedidos.textContent =
@@ -2210,3 +2213,58 @@ db.auth.onAuthStateChange((event) => {
 // ======================================
 
 verificarAdministrador();
+
+// ======================================
+// DASHBOARD BONIPUFF
+// ======================================
+
+function actualizarDashboard() {
+  const activos = productosAdmin.filter(
+    producto => producto.activo === true
+  );
+
+  const stockBajo = activos.filter(
+    producto => Number(producto.stock || 0) <= 3
+  );
+
+  const pendientes = pedidosAdmin.filter(
+    pedido => pedido.estado === "pendiente"
+  );
+
+  const preparacion = pedidosAdmin.filter(
+    pedido =>
+      pedido.estado === "confirmado" ||
+      pedido.estado === "preparado"
+  );
+
+  const entregados = pedidosAdmin.filter(
+    pedido => pedido.estado === "entregado"
+  );
+
+  const ventasEntregadas = entregados.reduce(
+    (total, pedido) => total + Number(pedido.total || 0),
+    0
+  );
+
+  document.getElementById("dash-products").textContent =
+    activos.length;
+
+  document.getElementById("dash-stock").textContent =
+    stockBajo.length;
+
+  document.getElementById("dash-pending").textContent =
+    pendientes.length;
+
+  document.getElementById("dash-preparing").textContent =
+    preparacion.length;
+
+  document.getElementById("dash-delivered").textContent =
+    entregados.length;
+
+  document.getElementById("dash-sales").textContent =
+    formatoPrecioPedido(ventasEntregadas);
+
+  document.getElementById("dash-updated").textContent =
+    "Actualizado: " +
+    new Date().toLocaleString("es-CL");
+}
