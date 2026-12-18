@@ -1314,3 +1314,55 @@ footer p {
     font-size: 10px;
   }
 }
+
+/* ======================================
+   DASHBOARD BONIPUFF
+====================================== */
+
+.bp-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.bp-stat {
+  padding: 17px;
+  border-radius: 16px;
+  min-width: 0;
+  border: 1px solid rgba(150, 100, 140, .12);
+}
+
+.bp-stat span {
+  font-size: 25px;
+}
+
+.bp-stat p {
+  margin: 9px 0;
+  font-size: 13px;
+}
+
+.bp-stat strong {
+  display: block;
+  font-size: 25px;
+  overflow-wrap: anywhere;
+}
+
+.bp-pink { background: #fceaf3; }
+.bp-orange { background: #fff1dc; }
+.bp-purple { background: #eee8fa; }
+.bp-blue { background: #e8f2fc; }
+.bp-green { background: #e4f4ea; }
+.bp-sales { background: #fff0f5; }
+
+.bp-dashboard-updated {
+  margin-top: 15px;
+  font-size: 12px;
+  opacity: .7;
+}
+
+@media (min-width: 650px) {
+  .bp-dashboard-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
