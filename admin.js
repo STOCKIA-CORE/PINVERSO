@@ -816,99 +816,303 @@ function mostrarProductos() {
 // EDITAR PRODUCTO
 // ======================================
 
+
 async function editarProducto(producto) {
   if (!(await verificarSesion())) return;
 
-  const nombre = prompt("Nombre:", producto.nombre);
-  if (nombre === null) return;
-
-  const precioTexto = prompt("Precio CLP:", producto.precio);
-  if (precioTexto === null) return;
-
-  const stockTexto = prompt("Stock individual:", producto.stock);
-  if (stockTexto === null) return;
-
-  const descripcion = prompt("Descripción:", producto.descripcion || "");
-  if (descripcion === null) return;
-
-  const categoria = prompt("Categoría:", producto.categoria || "Otros");
-  if (categoria === null) return;
-
-  const tamano = prompt("Tamaño:", producto.tamano || "");
-  if (tamano === null) return;
-
-  const materiales = prompt("Materiales:", producto.materiales || "");
-  if (materiales === null) return;
-
-  const colores = prompt("Colores:", producto.colores || "");
-  if (colores === null) return;
-
-  const disponibilidad = prompt(
-    "Disponibilidad:",
-    producto.disponibilidad || "Disponible"
-  );
-  if (disponibilidad === null) return;
-
-  const personalizacion = prompt(
-    "Personalización:",
-    producto.personalizacion || "No"
-  );
-  if (personalizacion === null) return;
-
-  const destacadoRespuesta = prompt(
-    "¿Destacar? Escribe sí o no:",
-    producto.destacado ? "sí" : "no"
-  );
-
-  if (destacadoRespuesta === null) return;
-
-  const respuesta = destacadoRespuesta.toLowerCase().trim();
-
-  if (!["si", "sí", "no"].includes(respuesta)) {
-    alert("Escribe sí o no.");
-    return;
+  // Estilos del editor: se agregan una sola vez.
+  if (!document.getElementById("bonipuff-editor-styles")) {
+    const style = document.createElement("style");
+    style.id = "bonipuff-editor-styles";
+    style.textContent = `
+      #bonipuff-editor {
+        width: min(620px, calc(100% - 24px));
+        max-height: 90vh;
+        padding: 0;
+        border: 0;
+        border-radius: 20px;
+        background: #fffafd;
+        color: #493d50;
+        box-shadow: 0 20px 70px #49304a35;
+      }
+      #bonipuff-editor::backdrop {
+        background: #30223899;
+        backdrop-filter: blur(4px);
+      }
+      .bp-editor-header {
+        padding: 22px;
+        background: linear-gradient(135deg,#fce4f0,#eee5ff);
+      }
+      .bp-editor-header h2 {
+        margin: 0 0 5px;
+        color: #75558e;
+      }
+      .bp-editor-body {
+        padding: 20px;
+        overflow-y: auto;
+        max-height: 65vh;
+      }
+      .bp-editor-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .bp-editor-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .bp-editor-field.full {
+        grid-column: 1 / -1;
+      }
+      .bp-editor-field label {
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .bp-editor-field input,
+      .bp-editor-field textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px;
+        border: 1px solid #e5d6eb;
+        border-radius: 11px;
+        background: white;
+        color: #493d50;
+        font: inherit;
+      }
+      .bp-editor-field textarea {
+        min-height: 85px;
+        resize: vertical;
+      }
+      .bp-editor-check {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 18px;
+      }
+      .bp-editor-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        padding: 16px 20px;
+        border-top: 1px solid #f0e5f1;
+      }
+      .bp-editor-actions button {
+        padding: 12px 20px;
+        border: 0;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .bp-editor-cancel {
+        background: #f1eaf3;
+        color: #604d68;
+      }
+      .bp-editor-save {
+        background: #9874bd;
+        color: white;
+      }
+      @media(max-width:480px) {
+        .bp-editor-grid {
+          grid-template-columns: 1fr;
+        }
+        .bp-editor-field.full {
+          grid-column: auto;
+        }
+      }
+    `;
+    document.head.appendChild(style);
   }
 
-  const precio = Number(precioTexto);
-  const stock = Number(stockTexto);
+  // Evitar duplicar ventanas.
+  document.getElementById("bonipuff-editor")?.remove();
 
-  if (
-    !nombre.trim() ||
-    !Number.isInteger(precio) ||
-    precio < 0 ||
-    !Number.isInteger(stock) ||
-    stock < 0
-  ) {
-    alert("Revisa nombre, precio y stock.");
-    return;
-  }
+  const escapar = valor => String(valor ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
-  const destacado = respuesta === "si" || respuesta === "sí";
+  const dialog = document.createElement("dialog");
+  dialog.id = "bonipuff-editor";
 
-  const { error } = await db
-    .from("productos")
-    .update({
-      nombre: nombre.trim(),
+  dialog.innerHTML = `
+    <div class="bp-editor-header">
+      <h2>🌸 Editar producto</h2>
+      <small>Actualiza la información de tu catálogo BONIPUFF.</small>
+    </div>
+
+    <form id="bp-product-form">
+      <div class="bp-editor-body">
+        <div class="bp-editor-grid">
+
+          <div class="bp-editor-field full">
+            <label for="bp-nombre">Nombre del producto *</label>
+            <input id="bp-nombre" name="nombre"
+              value="${escapar(producto.nombre)}" required>
+          </div>
+
+          <div class="bp-editor-field">
+            <label for="bp-precio">Precio CLP *</label>
+            <input id="bp-precio" name="precio"
+              type="number" min="0" step="1"
+              value="${escapar(producto.precio)}" required>
+          </div>
+
+          <div class="bp-editor-field">
+            <label for="bp-stock">Stock disponible *</label>
+            <input id="bp-stock" name="stock"
+              type="number" min="0" step="1"
+              value="${escapar(producto.stock)}" required>
+          </div>
+
+          <div class="bp-editor-field full">
+            <label for="bp-descripcion">Descripción</label>
+            <textarea id="bp-descripcion"
+              name="descripcion">${escapar(producto.descripcion)}</textarea>
+          </div>
+
+          <div class="bp-editor-field">
+            <label for="bp-categoria">Categoría</label>
+            <input id="bp-categoria" name="categoria"
+              value="${escapar(producto.categoria || "Otros")}">
+          </div>
+
+          <div class="bp-editor-field">
+            <label for="bp-tamano">Tamaño</label>
+            <input id="bp-tamano" name="tamano"
+              value="${escapar(producto.tamano)}">
+          </div>
+
+          <div class="bp-editor-field">
+            <label for="bp-materiales">Materiales</label>
+            <input id="bp-materiales" name="materiales"
+              value="${escapar(producto.materiales)}">
+          </div>
+
+          <div class="bp-editor-field">
+            <label for="bp-colores">Colores</label>
+            <input id="bp-colores" name="colores"
+              value="${escapar(producto.colores)}">
+          </div>
+
+          <div class="bp-editor-field">
+            <label for="bp-disponibilidad">Disponibilidad</label>
+            <input id="bp-disponibilidad" name="disponibilidad"
+              value="${escapar(producto.disponibilidad || "Disponible")}">
+          </div>
+
+          <div class="bp-editor-field">
+            <label for="bp-personalizacion">Personalización</label>
+            <input id="bp-personalizacion" name="personalizacion"
+              value="${escapar(producto.personalizacion || "No")}">
+          </div>
+
+        </div>
+
+        <label class="bp-editor-check">
+          <input type="checkbox" name="destacado"
+            ${producto.destacado ? "checked" : ""}>
+          ⭐ Mostrar como producto destacado
+        </label>
+
+        <p id="bp-editor-message" role="status"></p>
+      </div>
+
+      <div class="bp-editor-actions">
+        <button type="button" class="bp-editor-cancel"
+          id="bp-editor-cancel">Cancelar</button>
+
+        <button type="submit" class="bp-editor-save">
+          Guardar cambios 💗
+        </button>
+      </div>
+    </form>
+  `;
+
+  document.body.appendChild(dialog);
+
+  const form = dialog.querySelector("#bp-product-form");
+  const cancelar = dialog.querySelector("#bp-editor-cancel");
+  const guardar = form.querySelector('[type="submit"]');
+  const mensajeEditor = dialog.querySelector("#bp-editor-message");
+
+  cancelar.addEventListener("click", () => dialog.close());
+
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!(await verificarSesion())) {
+      mensajeEditor.textContent = "Sesión no autorizada.";
+      return;
+    }
+
+    const datos = new FormData(form);
+
+    const nombre = datos.get("nombre").trim();
+    const precio = Number(datos.get("precio"));
+    const stock = Number(datos.get("stock"));
+
+    if (
+      !nombre ||
+      !Number.isSafeInteger(precio) ||
+      precio < 0 ||
+      !Number.isSafeInteger(stock) ||
+      stock < 0
+    ) {
+      mensajeEditor.textContent =
+        "Revisa el nombre, precio y stock.";
+      return;
+    }
+
+    const cambios = {
+      nombre,
       precio,
       stock,
-      descripcion,
-      categoria: categoria.trim() || "Otros",
-      tamano: tamano.trim(),
-      materiales: materiales.trim(),
-      colores: colores.trim(),
-      disponibilidad: disponibilidad.trim(),
-      personalizacion: personalizacion.trim(),
-      destacado
-    })
-    .eq("id", producto.id);
+      descripcion: datos.get("descripcion").trim(),
+      categoria: datos.get("categoria").trim() || "Otros",
+      tamano: datos.get("tamano").trim(),
+      materiales: datos.get("materiales").trim(),
+      colores: datos.get("colores").trim(),
+      disponibilidad: datos.get("disponibilidad").trim(),
+      personalizacion: datos.get("personalizacion").trim(),
+      destacado: form.elements.destacado.checked
+    };
 
-  if (error) {
-    alert("No se pudo actualizar: " + error.message);
-    return;
-  }
+    guardar.disabled = true;
+    mensajeEditor.textContent = "Guardando cambios...";
 
-  alert("¡Producto actualizado correctamente! 💗");
-  await cargarTodo();
+    try {
+      const { error } = await db
+        .from("productos")
+        .update(cambios)
+        .eq("id", producto.id);
+
+      if (error) throw error;
+
+      mensajeEditor.textContent = "¡Producto actualizado! 💗";
+
+      dialog.close();
+      await cargarTodo();
+
+    } catch (error) {
+      console.error("Error editando producto:", error);
+      mensajeEditor.textContent =
+        "No se pudo guardar: " + error.message;
+      guardar.disabled = false;
+    }
+  });
+
+  dialog.addEventListener("close", () => dialog.remove(), {
+    once: true
+  });
+
+  dialog.showModal();
 }
 
 // ======================================
