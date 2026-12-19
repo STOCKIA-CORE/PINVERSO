@@ -1673,11 +1673,13 @@ function mostrarPedido(pedido) {
     botonEditar
   );
 
-  listaPedidos.appendChild(tarjeta);
+  listaPedidos.appendChild(
+tarjeta);
 }
 
 // ==============================================
 // 26. ACTUALIZAR ESTADO DEL PEDIDO
+// SUPABASE RPC + CONTROL AUTOMÁTICO DE INVENTARIO
 // ==============================================
 
 async function actualizarEstadoPedido(
@@ -1695,36 +1697,85 @@ async function actualizarEstadoPedido(
     return;
   }
 
+  if (nuevoEstado === pedido.estado) {
+    alert("El pedido ya tiene ese estado.");
+    return;
+  }
+
+  let confirmacion = "¿Cambiar el estado del pedido a " +
+    nuevoEstado.toUpperCase() + "?";
+
+  if (nuevoEstado === "confirmado") {
+    confirmacion +=
+      "\n\nSe descontarán automáticamente las unidades del inventario.";
+  }
+
+  if (
+    nuevoEstado === "cancelado" &&
+    pedido.inventario_aplicado
+  ) {
+    confirmacion +=
+      "\n\nSe devolverán las unidades al inventario.";
+  }
+
+  if (!confirm(confirmacion)) return;
+
+  const textoOriginal = boton?.textContent;
+
   if (boton) {
     boton.disabled = true;
-    boton.textContent = "Guardando...";
+    boton.textContent = "Actualizando inventario...";
   }
 
   try {
-    const { data, error } = await db
-      .from("pedidos")
-      .update({
-        estado: nuevoEstado
-      })
-      .eq("id", pedido.id)
-      .select("id");
+    const { data, error } = await db.rpc(
+      "actualizar_estado_pedido",
+      {
+        p_pedido_id: pedido.id,
+        p_nuevo_estado: nuevoEstado
+      }
+    );
 
     if (error) throw error;
 
-    if (!data || !data.length) {
-      throw new Error("No se confirmó la actualización.");
+    if (!data || data.success !== true) {
+      throw new Error(
+        "Supabase no confirmó la operación."
+      );
     }
 
-    alert("¡Estado del pedido actualizado! 💗");
+    const mensajeInventario =
+      data.inventario_aplicado
+        ? "Inventario descontado correctamente."
+        : "No se realizó ningún descuento de inventario.";
 
-    await cargarPedidos();
+    alert(
+      "¡Pedido actualizado correctamente! 💗\n\n" +
+      "Estado: " + data.estado + "\n" +
+      mensajeInventario
+    );
+
+    await Promise.all([
+      cargarPedidos(),
+      cargarProductos()
+    ]);
+
+    actualizarDashboard();
 
   } catch (error) {
-    alert("No se pudo actualizar: " + error.message);
+    console.error(
+      "Error actualizando pedido e inventario:",
+      error
+    );
+
+    alert(
+      "No se pudo actualizar el pedido.\n\n" +
+      error.message
+    );
 
     if (boton) {
       boton.disabled = false;
-      boton.textContent = "Guardar estado";
+      boton.textContent = textoOriginal || "Guardar estado";
     }
   }
 }
