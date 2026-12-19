@@ -1,41 +1,63 @@
 
-// ======================================
+// ==============================================
 // BONIPUFF - ADMINISTRACIÓN
-// PRODUCTOS, COLECCIONES Y PEDIDOS
-// ======================================
+// VERSIÓN OPTIMIZADA
+// PRODUCTOS · COLECCIONES · PEDIDOS · DASHBOARD
+// ==============================================
+
+// ==============================================
+// 1. CONFIGURACIÓN
+// ==============================================
 
 const SUPABASE_URL = "https://watcryqombkuwwssurnj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ru5qJMyjw68hPiyag06N1A_3zVUQjIa";
+
+const ADMIN_UID = "de8fb451-9ac5-4f99-95f5-b914585a222a";
+const BUCKET = "Fotos-pines";
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
-const ADMIN_UID = "de8fb451-9ac5-4f99-95f5-b914585a222a";
-const BUCKET = "Fotos-pines";
+// ==============================================
+// 2. ELEMENTOS DEL DOM
+// ==============================================
 
-const loginPanel = document.getElementById("login-panel");
-const adminPanel = document.getElementById("admin-panel");
-const loginMessage = document.getElementById("login-message");
-const productMessage = document.getElementById("product-message");
-const collectionMessage = document.getElementById("collection-message");
+const $ = id => document.getElementById(id);
 
-const listaProductos = document.getElementById("admin-products");
-const listaColecciones = document.getElementById("admin-collections");
-const listaPedidos = document.getElementById("admin-orders");
-const mensajePedidos = document.getElementById("orders-message");
-const botonActualizarPedidos = document.getElementById("refresh-orders");
+const loginPanel = $("login-panel");
+const adminPanel = $("admin-panel");
+const loginMessage = $("login-message");
 
-const formularioProducto = document.getElementById("product-form");
-const formularioColeccion = document.getElementById("collection-form");
-const formularioLogin = document.getElementById("login-form");
+const productMessage = $("product-message");
+const collectionMessage = $("collection-message");
+const mensajePedidos = $("orders-message");
 
-const selectorColeccion = document.getElementById("product-collection");
+const listaProductos = $("admin-products");
+const listaColecciones = $("admin-collections");
+const listaPedidos = $("admin-orders");
+
+const botonActualizarPedidos = $("refresh-orders");
+const botonCerrarSesion = $("logout-button");
+
+const formularioLogin = $("login-form");
+const formularioProducto = $("product-form");
+const formularioColeccion = $("collection-form");
+
+const selectorColeccion = $("product-collection");
+
+// ==============================================
+// 3. ESTADO GENERAL
+// ==============================================
 
 let colecciones = [];
 let productosAdmin = [];
 let pedidosAdmin = [];
+
+let cargandoPanel = false;
+let pedidoEnEdicion = null;
 
 const ESTADOS_PEDIDO = [
   "pendiente",
@@ -46,37 +68,89 @@ const ESTADOS_PEDIDO = [
   "cancelado"
 ];
 
-// ======================================
-// MENSAJES
-// ======================================
+// ==============================================
+// 4. UTILIDADES
+// ==============================================
 
 function mensaje(elemento, texto) {
-  if (elemento) elemento.textContent = texto;
+  if (elemento) elemento.textContent = texto || "";
 }
 
 function formatoPrecioPedido(valor) {
-  return "$" + Number(valor || 0).toLocaleString("es-CL") + " CLP";
+  return "$" +
+    Number(valor || 0).toLocaleString("es-CL") +
+    " CLP";
 }
 
 function fechaPedido(fecha) {
   if (!fecha) return "Fecha no disponible";
 
-  return new Date(fecha).toLocaleString("es-CL", {
+  const fechaValida = new Date(fecha);
+
+  if (Number.isNaN(fechaValida.getTime())) {
+    return "Fecha no disponible";
+  }
+
+  return fechaValida.toLocaleString("es-CL", {
     dateStyle: "medium",
     timeStyle: "short"
   });
 }
 
-// ======================================
-// FOTOGRAFÍAS
-// ======================================
+function crearElemento(etiqueta, texto, clase = "") {
+  const elemento = document.createElement(etiqueta);
+
+  if (texto !== undefined && texto !== null) {
+    elemento.textContent = texto;
+  }
+
+  if (clase) elemento.className = clase;
+
+  return elemento;
+}
+
+function crearBoton(texto, accion, color = "") {
+  const boton = crearElemento("button", texto, "button");
+
+  boton.type = "button";
+
+  if (color) {
+    boton.style.background = color;
+  }
+
+  boton.addEventListener("click", accion);
+
+  return boton;
+}
+
+function validarEntero(valor, minimo = 0) {
+  const numero = Number(valor);
+
+  return Number.isSafeInteger(numero) && numero >= minimo;
+}
+
+function confirmarAccion(texto) {
+  return window.confirm(texto);
+}
+
+function mostrarError(error, contexto) {
+  console.error(contexto, error);
+
+  return error?.message || "Error inesperado.";
+}
+
+// ==============================================
+// 5. FOTOGRAFÍAS
+// ==============================================
 
 function crearNombreArchivo(archivo) {
-  const extension = {
+  const extensiones = {
     "image/jpeg": "jpg",
     "image/png": "png",
     "image/webp": "webp"
-  }[archivo.type];
+  };
+
+  const extension = extensiones[archivo.type];
 
   if (!extension) {
     throw new Error("Formato de imagen no permitido.");
@@ -96,9 +170,11 @@ async function subirFotografia(archivo) {
 
   if (
     !tiposPermitidos.includes(archivo.type) ||
-    archivo.size > 5 * 1024 * 1024
+    archivo.size > MAX_IMAGE_SIZE
   ) {
-    throw new Error("Usa JPG, PNG o WEBP de máximo 5 MB.");
+    throw new Error(
+      "Usa imágenes JPG, PNG o WEBP de máximo 5 MB."
+    );
   }
 
   const nombreArchivo = crearNombreArchivo(archivo);
@@ -119,55 +195,61 @@ async function subirFotografia(archivo) {
   return data.publicUrl;
 }
 
-// ======================================
-// AUTORIZACIÓN
-// ======================================
+// ==============================================
+// 6. AUTORIZACIÓN
+// ==============================================
 
 async function verificarSesion() {
-  const {
-    data: { user },
-    error: authError
-  } = await db.auth.getUser();
+  try {
+    const {
+      data: { user },
+      error
+    } = await db.auth.getUser();
 
-  if (authError || !user || user.id !== ADMIN_UID) {
+    if (error || !user || user.id !== ADMIN_UID) {
+      return false;
+    }
+
+    const { data, error: errorAdmin } = await db
+      .from("administradores")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    return !errorAdmin && !!data;
+
+  } catch (error) {
+    console.error("Error verificando sesión:", error);
     return false;
   }
-
-  const { data, error } = await db
-    .from("administradores")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  return !error && !!data;
 }
 
 async function verificarAdministrador() {
   const autorizado = await verificarSesion();
 
   if (!autorizado) {
-    loginPanel.hidden = false;
-    adminPanel.hidden = true;
+    if (loginPanel) loginPanel.hidden = false;
+    if (adminPanel) adminPanel.hidden = true;
     return false;
   }
 
-  loginPanel.hidden = true;
-  adminPanel.hidden = false;
+  if (loginPanel) loginPanel.hidden = true;
+  if (adminPanel) adminPanel.hidden = false;
 
   await cargarTodo();
 
   return true;
 }
 
-// ======================================
-// INICIAR SESIÓN
-// ======================================
+// ==============================================
+// 7. INICIAR SESIÓN
+// ==============================================
 
 if (formularioLogin) {
-  formularioLogin.addEventListener("submit", async (event) => {
+  formularioLogin.addEventListener("submit", async event => {
     event.preventDefault();
 
-    const boton = event.currentTarget.querySelector(
+    const boton = formularioLogin.querySelector(
       'button[type="submit"]'
     );
 
@@ -176,8 +258,12 @@ if (formularioLogin) {
     try {
       mensaje(loginMessage, "Verificando credenciales...");
 
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
+      const email = $("email")?.value.trim();
+      const password = $("password")?.value;
+
+      if (!email || !password) {
+        throw new Error("Completa el correo y la contraseña.");
+      }
 
       const { data, error } = await db.auth.signInWithPassword({
         email,
@@ -186,35 +272,39 @@ if (formularioLogin) {
 
       if (error) throw error;
 
-      const user = data.user;
+      if (!data.user || data.user.id !== ADMIN_UID) {
+        await db.auth.signOut();
 
-      if (!user || user.id !== ADMIN_UID) {
-        throw new Error("El UID del usuario no coincide.");
+        throw new Error(
+          "Este usuario no tiene autorización de administrador."
+        );
       }
+
+      mensaje(loginMessage, "Comprobando autorización...");
 
       const { data: admin, error: adminError } = await db
         .from("administradores")
         .select("user_id")
-        .eq("user_id", user.id)
+        .eq("user_id", data.user.id)
         .maybeSingle();
 
       if (adminError) throw adminError;
-      if (!admin) throw new Error("Administrador no encontrado.");
+
+      if (!admin) {
+        await db.auth.signOut();
+
+        throw new Error("Administrador no encontrado.");
+      }
 
       loginPanel.hidden = true;
       adminPanel.hidden = false;
 
       mensaje(loginMessage, "");
 
-      try {
-        await cargarTodo();
-      } catch (errorCarga) {
-        console.error("Error cargando panel:", errorCarga);
-        alert("Error cargando datos: " + errorCarga.message);
-      }
+      await cargarTodo();
 
     } catch (error) {
-      console.error("Error de acceso:", error);
+      mostrarError(error, "Error de acceso:");
 
       loginPanel.hidden = false;
       adminPanel.hidden = true;
@@ -227,36 +317,69 @@ if (formularioLogin) {
   });
 }
 
-// ======================================
-// CERRAR SESIÓN
-// ======================================
-
-const botonCerrarSesion = document.getElementById("logout-button");
+// ==============================================
+// 8. CERRAR SESIÓN
+// ==============================================
 
 if (botonCerrarSesion) {
   botonCerrarSesion.addEventListener("click", async () => {
-    await db.auth.signOut();
+    botonCerrarSesion.disabled = true;
 
-    loginPanel.hidden = false;
-    adminPanel.hidden = true;
+    try {
+      const { error } = await db.auth.signOut();
 
-    mensaje(loginMessage, "Sesión cerrada.");
+      if (error) throw error;
+
+      loginPanel.hidden = false;
+      adminPanel.hidden = true;
+
+      mensaje(loginMessage, "Sesión cerrada.");
+
+    } catch (error) {
+      alert("No se pudo cerrar sesión: " + error.message);
+
+    } finally {
+      botonCerrarSesion.disabled = false;
+    }
   });
 }
 
-// ======================================
-// CARGAR TODO
-// ======================================
+db.auth.onAuthStateChange(event => {
+  if (event === "SIGNED_OUT") {
+    if (loginPanel) loginPanel.hidden = false;
+    if (adminPanel) adminPanel.hidden = true;
+  }
+});
+
+// ==============================================
+// 9. CARGAR INFORMACIÓN
+// ==============================================
 
 async function cargarTodo() {
-  await cargarColecciones();
-  await cargarProductos();
-  await cargarPedidos();
+  if (cargandoPanel) return;
+
+  cargandoPanel = true;
+
+  try {
+    await Promise.all([
+      cargarColecciones(),
+      cargarProductos(),
+      cargarPedidos()
+    ]);
+
+    actualizarDashboard();
+
+  } catch (error) {
+    mostrarError(error, "Error cargando panel:");
+
+  } finally {
+    cargandoPanel = false;
+  }
 }
 
-// ======================================
-// COLECCIONES
-// ======================================
+// ==============================================
+// 10. COLECCIONES
+// ==============================================
 
 async function cargarColecciones() {
   const { data, error } = await db
@@ -265,7 +388,7 @@ async function cargarColecciones() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("Error colecciones:", error);
+    mostrarError(error, "Error colecciones:");
 
     if (listaColecciones) {
       listaColecciones.textContent =
@@ -286,28 +409,35 @@ function actualizarSelectorColecciones() {
 
   selectorColeccion.replaceChildren();
 
-  const individual = document.createElement("option");
-  individual.value = "";
-  individual.textContent = "Producto individual / Sin colección";
+  const opcion = crearElemento(
+    "option",
+    "Producto individual / Sin colección"
+  );
 
-  selectorColeccion.appendChild(individual);
+  opcion.value = "";
+
+  selectorColeccion.appendChild(opcion);
 
   colecciones
-    .filter(c => c.activo)
-    .forEach(c => {
-      const opcion = document.createElement("option");
-      opcion.value = c.id;
-      opcion.textContent = c.nombre;
+    .filter(coleccion => coleccion.activo)
+    .forEach(coleccion => {
+      const opcion = crearElemento(
+        "option",
+        coleccion.nombre
+      );
+
+      opcion.value = coleccion.id;
+
       selectorColeccion.appendChild(opcion);
     });
 }
 
-// ======================================
-// CREAR COLECCIÓN
-// ======================================
+// ==============================================
+// 11. CREAR COLECCIÓN
+// ==============================================
 
 if (formularioColeccion) {
-  formularioColeccion.addEventListener("submit", async (event) => {
+  formularioColeccion.addEventListener("submit", async event => {
     event.preventDefault();
 
     if (!(await verificarSesion())) {
@@ -315,17 +445,25 @@ if (formularioColeccion) {
       return;
     }
 
-    mensaje(collectionMessage, "Guardando colección...");
+    const nombre = $("collection-name")?.value.trim();
+    const descripcion =
+      $("collection-description")?.value.trim() || "";
 
-    const nombre = document.getElementById("collection-name").value.trim();
-    const descripcion = document.getElementById("collection-description").value.trim();
-    const archivo = document.getElementById("collection-image").files[0];
-    const activo = document.getElementById("collection-active").checked;
+    const archivo = $("collection-image")?.files[0];
+    const activo = $("collection-active")?.checked ?? true;
 
     if (!nombre) {
       mensaje(collectionMessage, "Escribe un nombre.");
       return;
     }
+
+    const boton = formularioColeccion.querySelector(
+      'button[type="submit"]'
+    );
+
+    if (boton) boton.disabled = true;
+
+    mensaje(collectionMessage, "Guardando colección...");
 
     try {
       let imagen_url = "";
@@ -346,22 +484,33 @@ if (formularioColeccion) {
       if (error) throw error;
 
       formularioColeccion.reset();
-      document.getElementById("collection-active").checked = true;
 
-      mensaje(collectionMessage, "¡Colección creada correctamente! 💗");
+      if ($("collection-active")) {
+        $("collection-active").checked = true;
+      }
+
+      mensaje(
+        collectionMessage,
+        "¡Colección creada correctamente! 💗"
+      );
 
       await cargarColecciones();
 
     } catch (error) {
-      console.error(error);
-      mensaje(collectionMessage, "Error: " + error.message);
+      mensaje(
+        collectionMessage,
+        "Error: " + mostrarError(error, "Colección:")
+      );
+
+    } finally {
+      if (boton) boton.disabled = false;
     }
   });
 }
 
-// ======================================
-// MOSTRAR COLECCIONES
-// ======================================
+// ==============================================
+// 12. MOSTRAR COLECCIONES
+// ==============================================
 
 function mostrarColecciones() {
   if (!listaColecciones) return;
@@ -375,53 +524,59 @@ function mostrarColecciones() {
   }
 
   colecciones.forEach(coleccion => {
-    const tarjeta = document.createElement("article");
-    tarjeta.className = "producto";
+    const tarjeta = crearElemento("article", undefined, "producto");
 
     if (coleccion.imagen_url) {
-      const imagen = document.createElement("img");
+      const imagen = crearElemento("img");
+
       imagen.src = coleccion.imagen_url;
       imagen.alt = coleccion.nombre;
       imagen.loading = "lazy";
+
       tarjeta.appendChild(imagen);
     }
 
-    const nombre = document.createElement("h3");
-    nombre.textContent = "🎀 " + coleccion.nombre;
+    const nombre = crearElemento(
+      "h3",
+      "🎀 " + coleccion.nombre
+    );
 
-    const descripcion = document.createElement("p");
-    descripcion.textContent = coleccion.descripcion || "";
+    const descripcion = crearElemento(
+      "p",
+      coleccion.descripcion || ""
+    );
 
     const cantidad = productosAdmin.filter(
-      p => String(p.coleccion_id) === String(coleccion.id)
+      producto =>
+        String(producto.coleccion_id) === String(coleccion.id)
     ).length;
 
-    const variantes = document.createElement("p");
-    variantes.textContent = "Diseños registrados: " + cantidad;
+    const variantes = crearElemento(
+      "p",
+      "Diseños registrados: " + cantidad
+    );
 
-    const estado = document.createElement("p");
-    estado.textContent = coleccion.activo ? "Visible" : "Oculta";
+    const estado = crearElemento(
+      "p",
+      coleccion.activo ? "Visible" : "Oculta"
+    );
 
-    const editar = document.createElement("button");
-    editar.type = "button";
-    editar.className = "button";
-    editar.textContent = "Editar colección";
-    editar.addEventListener("click", () => editarColeccion(coleccion));
+    const editar = crearBoton(
+      "Editar colección",
+      () => editarColeccion(coleccion)
+    );
 
-    const visibilidad = document.createElement("button");
-    visibilidad.type = "button";
-    visibilidad.className = "button";
-    visibilidad.textContent = coleccion.activo
-      ? "Ocultar colección"
-      : "Mostrar colección";
+    const visibilidad = crearBoton(
+      coleccion.activo
+        ? "Ocultar colección"
+        : "Mostrar colección",
+      () => cambiarEstadoColeccion(coleccion)
+    );
 
-    visibilidad.addEventListener("click", () => cambiarEstadoColeccion(coleccion));
-
-    const eliminar = document.createElement("button");
-    eliminar.type = "button";
-    eliminar.className = "button";
-    eliminar.textContent = "Eliminar colección";
-    eliminar.addEventListener("click", () => eliminarColeccion(coleccion));
+    const eliminar = crearBoton(
+      "Eliminar colección",
+      () => eliminarColeccion(coleccion)
+    );
 
     tarjeta.append(
       nombre,
@@ -437,14 +592,15 @@ function mostrarColecciones() {
   });
 }
 
-// ======================================
-// EDITAR COLECCIÓN
-// ======================================
+// ==============================================
+// 13. EDITAR COLECCIÓN
+// ==============================================
 
 async function editarColeccion(coleccion) {
   if (!(await verificarSesion())) return;
 
   const nombre = prompt("Nombre:", coleccion.nombre);
+
   if (nombre === null) return;
 
   const descripcion = prompt(
@@ -459,77 +615,87 @@ async function editarColeccion(coleccion) {
     return;
   }
 
-  const { error } = await db
-    .from("colecciones")
-    .update({
-      nombre: nombre.trim(),
-      descripcion: descripcion.trim()
-    })
-    .eq("id", coleccion.id);
+  try {
+    const { error } = await db
+      .from("colecciones")
+      .update({
+        nombre: nombre.trim(),
+        descripcion: descripcion.trim()
+      })
+      .eq("id", coleccion.id);
 
-  if (error) {
+    if (error) throw error;
+
+    alert("¡Colección actualizada! 💗");
+
+    await cargarColecciones();
+
+  } catch (error) {
     alert("Error: " + error.message);
-    return;
   }
-
-  alert("¡Colección actualizada! 💗");
-  await cargarColecciones();
 }
 
-// ======================================
-// CAMBIAR ESTADO DE COLECCIÓN
-// ======================================
+// ==============================================
+// 14. VISIBILIDAD DE COLECCIONES
+// ==============================================
 
 async function cambiarEstadoColeccion(coleccion) {
   if (!(await verificarSesion())) return;
 
-  const { error } = await db
-    .from("colecciones")
-    .update({ activo: !coleccion.activo })
-    .eq("id", coleccion.id);
+  try {
+    const { error } = await db
+      .from("colecciones")
+      .update({
+        activo: !coleccion.activo
+      })
+      .eq("id", coleccion.id);
 
-  if (error) {
+    if (error) throw error;
+
+    await cargarColecciones();
+
+  } catch (error) {
     alert("Error: " + error.message);
-    return;
   }
-
-  await cargarColecciones();
 }
 
-// ======================================
-// ELIMINAR COLECCIÓN
-// ======================================
+// ==============================================
+// 15. ELIMINAR COLECCIÓN
+// ==============================================
 
 async function eliminarColeccion(coleccion) {
   if (!(await verificarSesion())) return;
 
-  const confirmar = confirm(
-    '¿Eliminar la colección "' + coleccion.nombre +
+  const confirmar = confirmarAccion(
+    '¿Eliminar "' + coleccion.nombre +
     '"? Los productos asociados se conservarán como individuales.'
   );
 
   if (!confirmar) return;
 
-  const { error } = await db
-    .from("colecciones")
-    .delete()
-    .eq("id", coleccion.id);
+  try {
+    const { error } = await db
+      .from("colecciones")
+      .delete()
+      .eq("id", coleccion.id);
 
-  if (error) {
+    if (error) throw error;
+
+    alert("Colección eliminada.");
+
+    await cargarTodo();
+
+  } catch (error) {
     alert("No se pudo eliminar: " + error.message);
-    return;
   }
-
-  alert("Colección eliminada.");
-  await cargarTodo();
 }
 
-// ======================================
-// AGREGAR PRODUCTO
-// ======================================
+// ==============================================
+// 16. CREAR PRODUCTO
+// ==============================================
 
 if (formularioProducto) {
-  formularioProducto.addEventListener("submit", async (event) => {
+  formularioProducto.addEventListener("submit", async event => {
     event.preventDefault();
 
     if (!(await verificarSesion())) {
@@ -537,32 +703,52 @@ if (formularioProducto) {
       return;
     }
 
-    mensaje(productMessage, "Guardando producto...");
+    const nombre = $("product-name")?.value.trim();
+    const descripcion =
+      $("product-description")?.value.trim() || "";
 
-    const nombre = document.getElementById("product-name").value.trim();
-    const descripcion = document.getElementById("product-description").value.trim();
-    const precio = Number(document.getElementById("product-price").value);
-    const categoria = document.getElementById("product-category").value;
-    const stock = Number(document.getElementById("product-stock").value);
-    const tamano = document.getElementById("product-size").value.trim();
-    const materiales = document.getElementById("product-material").value.trim();
-    const colores = document.getElementById("product-color").value.trim();
-    const disponibilidad = document.getElementById("product-availability").value;
-    const personalizacion = document.getElementById("product-custom").value;
-    const destacado = document.getElementById("product-featured").checked;
+    const precio = Number($("product-price")?.value);
+    const categoria = $("product-category")?.value;
+
+    const stock = Number($("product-stock")?.value);
+
+    const tamano = $("product-size")?.value.trim() || "";
+    const materiales = $("product-material")?.value.trim() || "";
+    const colores = $("product-color")?.value.trim() || "";
+
+    const disponibilidad =
+      $("product-availability")?.value || "";
+
+    const personalizacion =
+      $("product-custom")?.value || "";
+
+    const destacado = $("product-featured")?.checked || false;
+
     const coleccion_id = selectorColeccion?.value || null;
-    const archivo = document.getElementById("product-image").files[0];
+
+    const archivo = $("product-image")?.files[0];
 
     if (
       !nombre ||
-      !Number.isInteger(precio) ||
-      precio < 0 ||
-      !Number.isInteger(stock) ||
-      stock < 0
+      !categoria ||
+      !validarEntero(precio) ||
+      !validarEntero(stock)
     ) {
-      mensaje(productMessage, "Revisa nombre, precio y stock.");
+      mensaje(
+        productMessage,
+        "Revisa nombre, categoría, precio y stock."
+      );
+
       return;
     }
+
+    const boton = formularioProducto.querySelector(
+      'button[type="submit"]'
+    );
+
+    if (boton) boton.disabled = true;
+
+    mensaje(productMessage, "Guardando producto...");
 
     try {
       let imagen_url = "";
@@ -593,52 +779,33 @@ if (formularioProducto) {
       if (error) throw error;
 
       formularioProducto.reset();
-      document.getElementById("product-stock").value = "0";
 
-      mensaje(productMessage, "¡Producto guardado correctamente! 💗");
+      if ($("product-stock")) {
+        $("product-stock").value = "0";
+      }
+
+      mensaje(
+        productMessage,
+        "¡Producto guardado correctamente! 💗"
+      );
 
       await cargarTodo();
 
     } catch (error) {
-      console.error(error);
-      mensaje(productMessage, "Error: " + error.message);
+      mensaje(
+        productMessage,
+        "Error: " + mostrarError(error, "Producto:")
+      );
+
+    } finally {
+      if (boton) boton.disabled = false;
     }
   });
 }
 
-// ======================================
-// CAMBIAR FOTOGRAFÍA
-// ======================================
-
-async function cambiarFotografia(producto, archivo) {
-  if (!archivo) return;
-
-  try {
-    if (!(await verificarSesion())) {
-      alert("Sesión no autorizada.");
-      return;
-    }
-
-    const nuevaImagen = await subirFotografia(archivo);
-
-    const { error } = await db
-      .from("productos")
-      .update({ imagen_url: nuevaImagen })
-      .eq("id", producto.id);
-
-    if (error) throw error;
-
-    alert("¡Fotografía actualizada! 💗");
-    await cargarProductos();
-
-  } catch (error) {
-    alert("Error: " + error.message);
-  }
-}
-
-// ======================================
-// CARGAR PRODUCTOS
-// ======================================
+// ==============================================
+// 17. CARGAR PRODUCTOS
+// ==============================================
 
 async function cargarProductos() {
   const { data, error } = await db
@@ -647,24 +814,26 @@ async function cargarProductos() {
     .order("created_at", { ascending: false });
 
   if (error) {
+    mostrarError(error, "Productos:");
+
     if (listaProductos) {
       listaProductos.textContent =
         "No se pudieron cargar los productos.";
     }
 
-    console.error(error);
     return;
   }
 
   productosAdmin = data || [];
-  actualizarDashboard();
+
   mostrarProductos();
   mostrarColecciones();
+  actualizarDashboard();
 }
 
-// ======================================
-// MOSTRAR PRODUCTOS
-// ======================================
+// ==============================================
+// 18. MOSTRAR PRODUCTOS
+// ==============================================
 
 function mostrarProductos() {
   if (!listaProductos) return;
@@ -678,120 +847,146 @@ function mostrarProductos() {
   }
 
   productosAdmin.forEach(producto => {
-    const tarjeta = document.createElement("article");
-    tarjeta.className = "producto";
+    const tarjeta = crearElemento("article", undefined, "producto");
 
     if (producto.imagen_url) {
-      const imagen = document.createElement("img");
+      const imagen = crearElemento("img");
+
       imagen.src = producto.imagen_url;
       imagen.alt = producto.nombre;
       imagen.loading = "lazy";
+
       tarjeta.appendChild(imagen);
     }
 
-    const nombre = document.createElement("h3");
-    nombre.textContent = producto.nombre;
+    const nombre = crearElemento("h3", producto.nombre);
 
-    const precio = document.createElement("p");
-    precio.textContent =
-      formatoPrecioPedido(producto.precio);
-
-    const categoria = document.createElement("p");
-    categoria.textContent = "Categoría: " + producto.categoria;
-
-    const stock = document.createElement("p");
-    stock.textContent = "Stock individual: " + producto.stock;
-
-    const estado = document.createElement("p");
-    estado.textContent = producto.activo ? "Visible" : "Oculto";
-
-    const coleccion = document.createElement("p");
-
-    const coleccionEncontrada = colecciones.find(
-      c => String(c.id) === String(producto.coleccion_id)
+    const precio = crearElemento(
+      "p",
+      formatoPrecioPedido(producto.precio)
     );
 
-    coleccion.textContent = coleccionEncontrada
-      ? "Colección: " + coleccionEncontrada.nombre
-      : "Producto individual / Sin colección";
+    const categoria = crearElemento(
+      "p",
+      "Categoría: " + producto.categoria
+    );
+
+    const stock = crearElemento(
+      "p",
+      "Stock individual: " + producto.stock
+    );
+
+    const estado = crearElemento(
+      "p",
+      producto.activo ? "Visible" : "Oculto"
+    );
+
+    const coleccionEncontrada = colecciones.find(
+      coleccion =>
+        String(coleccion.id) === String(producto.coleccion_id)
+    );
+
+    const coleccion = crearElemento(
+      "p",
+      coleccionEncontrada
+        ? "Colección: " + coleccionEncontrada.nombre
+        : "Producto individual / Sin colección"
+    );
+
+    // Selector de colección.
 
     const selector = document.createElement("select");
 
-    const opcionIndividual = document.createElement("option");
-    opcionIndividual.value = "";
-    opcionIndividual.textContent = "Sin colección";
-    selector.appendChild(opcionIndividual);
+    const individual = crearElemento(
+      "option",
+      "Sin colección"
+    );
+
+    individual.value = "";
+
+    selector.appendChild(individual);
 
     colecciones.forEach(c => {
-      const opcion = document.createElement("option");
+      const opcion = crearElemento("option", c.nombre);
+
       opcion.value = c.id;
-      opcion.textContent = c.nombre;
+
       selector.appendChild(opcion);
     });
 
     selector.value = producto.coleccion_id || "";
 
-    const guardarColeccion = document.createElement("button");
-    guardarColeccion.type = "button";
-    guardarColeccion.className = "button";
-    guardarColeccion.textContent = "Guardar colección";
+    const guardarColeccion = crearBoton(
+      "Guardar colección",
+      async () => {
+        if (!(await verificarSesion())) return;
 
-    guardarColeccion.addEventListener("click", async () => {
-      if (!(await verificarSesion())) return;
+        guardarColeccion.disabled = true;
 
-      const { error } = await db
-        .from("productos")
-        .update({ coleccion_id: selector.value || null })
-        .eq("id", producto.id);
+        try {
+          const { error } = await db
+            .from("productos")
+            .update({
+              coleccion_id: selector.value || null
+            })
+            .eq("id", producto.id);
 
-      if (error) {
-        alert("Error: " + error.message);
-        return;
+          if (error) throw error;
+
+          await cargarTodo();
+
+        } catch (error) {
+          alert("Error: " + error.message);
+
+        } finally {
+          guardarColeccion.disabled = false;
+        }
       }
+    );
 
-      alert("Colección actualizada. 💗");
-      await cargarTodo();
-    });
+    const editar = crearBoton(
+      "Editar",
+      () => editarProducto(producto)
+    );
 
-    const editar = document.createElement("button");
-    editar.type = "button";
-    editar.className = "button";
-    editar.textContent = "Editar";
-    editar.addEventListener("click", () => editarProducto(producto));
-
-    const cambiarFoto = document.createElement("button");
-    cambiarFoto.type = "button";
-    cambiarFoto.className = "button";
-    cambiarFoto.textContent = "Cambiar fotografía";
+    // Cambiar fotografía.
 
     const selectorFoto = document.createElement("input");
+
     selectorFoto.type = "file";
     selectorFoto.accept = "image/jpeg,image/png,image/webp";
     selectorFoto.hidden = true;
 
-    cambiarFoto.addEventListener("click", () => selectorFoto.click());
+    const cambiarFoto = crearBoton(
+      "Cambiar fotografía",
+      () => selectorFoto.click()
+    );
 
     selectorFoto.addEventListener("change", async () => {
       const archivo = selectorFoto.files[0];
 
       if (archivo) {
-        await cambiarFotografia(producto, archivo);
-      }
+        cambiarFoto.disabled = true;
 
-      selectorFoto.value = "";
+        try {
+          await cambiarFotografia(producto, archivo);
+
+        } finally {
+          cambiarFoto.disabled = false;
+          selectorFoto.value = "";
+        }
+      }
     });
 
-    const ocultar = document.createElement("button");
-    ocultar.type = "button";
-    ocultar.className = "button";
-    ocultar.textContent = producto.activo ? "Ocultar" : "Mostrar";
-    ocultar.addEventListener("click", () => cambiarVisibilidad(producto));
+    const ocultar = crearBoton(
+      producto.activo ? "Ocultar" : "Mostrar",
+      () => cambiarVisibilidad(producto)
+    );
 
-    const eliminar = document.createElement("button");
-    eliminar.type = "button";
-    eliminar.className = "button";
-    eliminar.textContent = "Eliminar";
-    eliminar.addEventListener("click", () => eliminarProducto(producto));
+    const eliminar = crearBoton(
+      "Eliminar",
+      () => eliminarProducto(producto)
+    );
 
     tarjeta.append(
       nombre,
@@ -813,21 +1008,54 @@ function mostrarProductos() {
   });
 }
 
-// ======================================
-// EDITAR PRODUCTO
-// ======================================
+// ==============================================
+// 19. CAMBIAR FOTOGRAFÍA
+// ==============================================
 
+async function cambiarFotografia(producto, archivo) {
+  if (!archivo) return;
+
+  if (!(await verificarSesion())) {
+    alert("Sesión no autorizada.");
+    return;
+  }
+
+  try {
+    const nuevaImagen = await subirFotografia(archivo);
+
+    const { error } = await db
+      .from("productos")
+      .update({
+        imagen_url: nuevaImagen
+      })
+      .eq("id", producto.id);
+
+    if (error) throw error;
+
+    alert("¡Fotografía actualizada! 💗");
+
+    await cargarProductos();
+
+  } catch (error) {
+    alert("Error: " + error.message);
+  }
+}
+
+// ==============================================
+// 20. EDITAR PRODUCTO
+// ==============================================
 
 async function editarProducto(producto) {
   if (!(await verificarSesion())) return;
 
-  // Estilos del editor: se agregan una sola vez.
   if (!document.getElementById("bonipuff-editor-styles")) {
     const style = document.createElement("style");
+
     style.id = "bonipuff-editor-styles";
+
     style.textContent = `
       #bonipuff-editor {
-        width: min(620px, calc(100% - 24px));
+        width: min(620px,calc(100% - 24px));
         max-height: 90vh;
         padding: 0;
         border: 0;
@@ -836,41 +1064,50 @@ async function editarProducto(producto) {
         color: #493d50;
         box-shadow: 0 20px 70px #49304a35;
       }
+
       #bonipuff-editor::backdrop {
         background: #30223899;
         backdrop-filter: blur(4px);
       }
+
       .bp-editor-header {
         padding: 22px;
         background: linear-gradient(135deg,#fce4f0,#eee5ff);
       }
+
       .bp-editor-header h2 {
         margin: 0 0 5px;
         color: #75558e;
       }
+
       .bp-editor-body {
         padding: 20px;
         overflow-y: auto;
         max-height: 65vh;
       }
+
       .bp-editor-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 14px;
       }
+
       .bp-editor-field {
         display: flex;
         flex-direction: column;
         gap: 6px;
         min-width: 0;
       }
+
       .bp-editor-field.full {
-        grid-column: 1 / -1;
+        grid-column: 1/-1;
       }
+
       .bp-editor-field label {
         font-weight: 600;
         font-size: 13px;
       }
+
       .bp-editor-field input,
       .bp-editor-field textarea {
         width: 100%;
@@ -882,16 +1119,19 @@ async function editarProducto(producto) {
         color: #493d50;
         font: inherit;
       }
+
       .bp-editor-field textarea {
         min-height: 85px;
         resize: vertical;
       }
+
       .bp-editor-check {
         display: flex;
         align-items: center;
         gap: 10px;
         margin-top: 18px;
       }
+
       .bp-editor-actions {
         display: flex;
         gap: 10px;
@@ -899,6 +1139,7 @@ async function editarProducto(producto) {
         padding: 16px 20px;
         border-top: 1px solid #f0e5f1;
       }
+
       .bp-editor-actions button {
         padding: 12px 20px;
         border: 0;
@@ -906,27 +1147,31 @@ async function editarProducto(producto) {
         cursor: pointer;
         font-weight: 600;
       }
+
       .bp-editor-cancel {
         background: #f1eaf3;
         color: #604d68;
       }
+
       .bp-editor-save {
         background: #9874bd;
         color: white;
       }
+
       @media(max-width:480px) {
         .bp-editor-grid {
           grid-template-columns: 1fr;
         }
+
         .bp-editor-field.full {
           grid-column: auto;
         }
       }
     `;
+
     document.head.appendChild(style);
   }
 
-  // Evitar duplicar ventanas.
   document.getElementById("bonipuff-editor")?.remove();
 
   const escapar = valor => String(valor ?? "")
@@ -936,6 +1181,7 @@ async function editarProducto(producto) {
     .replace(/>/g, "&gt;");
 
   const dialog = document.createElement("dialog");
+
   dialog.id = "bonipuff-editor";
 
   dialog.innerHTML = `
@@ -1061,13 +1307,12 @@ async function editarProducto(producto) {
 
     if (
       !nombre ||
-      !Number.isSafeInteger(precio) ||
-      precio < 0 ||
-      !Number.isSafeInteger(stock) ||
-      stock < 0
+      !validarEntero(precio) ||
+      !validarEntero(stock)
     ) {
       mensajeEditor.textContent =
         "Revisa el nombre, precio y stock.";
+
       return;
     }
 
@@ -1099,12 +1344,13 @@ async function editarProducto(producto) {
       mensajeEditor.textContent = "¡Producto actualizado! 💗";
 
       dialog.close();
+
       await cargarTodo();
 
     } catch (error) {
-      console.error("Error editando producto:", error);
       mensajeEditor.textContent =
         "No se pudo guardar: " + error.message;
+
       guardar.disabled = false;
     }
   });
@@ -1116,221 +1362,273 @@ async function editarProducto(producto) {
   dialog.showModal();
 }
 
-// ======================================
-// VISIBILIDAD DE PRODUCTOS
-// ======================================
+// ==============================================
+// 21. CAMBIAR VISIBILIDAD DE PRODUCTOS
+// ==============================================
 
 async function cambiarVisibilidad(producto) {
   if (!(await verificarSesion())) return;
 
-  const { error } = await db
-    .from("productos")
-    .update({ activo: !producto.activo })
-    .eq("id", producto.id);
+  try {
+    const { error } = await db
+      .from("productos")
+      .update({
+        activo: !producto.activo
+      })
+      .eq("id", producto.id);
 
-  if (error) {
+    if (error) throw error;
+
+    await cargarTodo();
+
+  } catch (error) {
     alert("Error: " + error.message);
-    return;
   }
-
-  await cargarProductos();
 }
 
-// ======================================
-// ELIMINAR PRODUCTOS
-// ======================================
+// ==============================================
+// 22. ELIMINAR PRODUCTOS
+// ==============================================
 
 async function eliminarProducto(producto) {
   if (!(await verificarSesion())) return;
 
-  const confirmar = confirm(
+  if (!confirmarAccion(
     '¿Eliminar definitivamente "' + producto.nombre + '"?'
-  );
+  )) return;
 
-  if (!confirmar) return;
+  try {
+    const { data, error } = await db
+      .from("productos")
+      .delete()
+      .eq("id", producto.id)
+      .select("id");
 
-  const { data, error } = await db
-    .from("productos")
-    .delete()
-    .eq("id", producto.id)
-    .select("id");
+    if (error) throw error;
 
-  if (error || !data || data.length === 0) {
-    alert(
-      "No se pudo eliminar: " +
-      (error ? error.message : "Revisa los permisos.")
-    );
-    return;
+    if (!data || data.length === 0) {
+      throw new Error("Revisa los permisos de eliminación.");
+    }
+
+    alert("Producto eliminado correctamente.");
+
+    await cargarTodo();
+
+  } catch (error) {
+    alert("No se pudo eliminar: " + error.message);
   }
-
-  alert("Producto eliminado correctamente.");
-  await cargarTodo();
 }
 
-// ======================================
-// PEDIDOS - CONFIGURACIÓN
-// ======================================
+// ==============================================
+// 23. FUNCIONES DE PEDIDOS
+// ==============================================
 
 function obtenerNombreItem(item) {
-  return item.nombre || item.name || item.producto || "Producto";
+  return item.nombre ||
+    item.name ||
+    item.producto ||
+    "Producto";
 }
 
 function obtenerCantidadItem(item) {
-  return Number(item.cantidad ?? item.quantity ?? item.qty ?? 1);
+  return Number(
+    item.cantidad ??
+    item.quantity ??
+    item.qty ??
+    1
+  );
 }
 
 function obtenerPrecioItem(item) {
   return Number(
-    item.precio ?? item.price ?? item.precio_unitario ?? 0
+    item.precio ??
+    item.price ??
+    item.precio_unitario ??
+    0
   );
 }
 
 function establecerCantidadItem(item, cantidad) {
-  if ("cantidad" in item) item.cantidad = cantidad;
-  else if ("quantity" in item) item.quantity = cantidad;
-  else if ("qty" in item) item.qty = cantidad;
-  else item.cantidad = cantidad;
+  if ("cantidad" in item) {
+    item.cantidad = cantidad;
+  } else if ("quantity" in item) {
+    item.quantity = cantidad;
+  } else if ("qty" in item) {
+    item.qty = cantidad;
+  } else {
+    item.cantidad = cantidad;
+  }
 }
 
 function establecerPrecioItem(item, precio) {
-  if ("precio" in item) item.precio = precio;
-  else if ("price" in item) item.price = precio;
-  else if ("precio_unitario" in item) item.precio_unitario = precio;
-  else item.precio = precio;
+  if ("precio" in item) {
+    item.precio = precio;
+  } else if ("price" in item) {
+    item.price = precio;
+  } else if ("precio_unitario" in item) {
+    item.precio_unitario = precio;
+  } else {
+    item.precio = precio;
+  }
 }
 
-// ======================================
-// CARGAR PEDIDOS
-// ======================================
+// ==============================================
+// 24. CARGAR PEDIDOS
+// ==============================================
 
 async function cargarPedidos() {
   if (!listaPedidos) return;
 
   listaPedidos.textContent = "Cargando pedidos...";
 
-  const { data, error } = await db
-    .from("pedidos")
-    .select("*")
-    .order("created_at", { ascending: false });
+  try {
+    const { data, error } = await db
+      .from("pedidos")
+      .select("*")
+      .order("created_at", { ascending: false });
 
-  if (error) {
-    console.error("Error al cargar pedidos:", error);
+    if (error) throw error;
+
+    pedidosAdmin = data || [];
+
+    listaPedidos.replaceChildren();
+
+    mensaje(
+      mensajePedidos,
+      "Pedidos registrados: " + pedidosAdmin.length
+    );
+
+    if (!pedidosAdmin.length) {
+      listaPedidos.textContent =
+        "Todavía no has recibido pedidos. 💗";
+
+      actualizarDashboard();
+      return;
+    }
+
+    pedidosAdmin.forEach(pedido => mostrarPedido(pedido));
+
+    actualizarDashboard();
+
+  } catch (error) {
+    mostrarError(error, "Error cargando pedidos:");
 
     listaPedidos.textContent =
       "No se pudieron cargar los pedidos. Revisa los permisos de Supabase.";
 
     mensaje(mensajePedidos, error.message);
-    return;
   }
-
-  listaPedidos.replaceChildren();
-  pedidosAdmin = data || [];
-actualizarDashboard();
-
-  if (!data || data.length === 0) {
-    listaPedidos.textContent =
-      "Todavía no has recibido pedidos. 💗";
-
-    mensaje(mensajePedidos, "No hay pedidos registrados.");
-    return;
-  }
-
-  mensaje(mensajePedidos, "Pedidos registrados: " + data.length);
-
-  data.forEach(pedido => mostrarPedido(pedido));
 }
 
-// ======================================
-// MOSTRAR UN PEDIDO
-// ======================================
+// ==============================================
+// 25. MOSTRAR PEDIDO
+// ==============================================
 
 function mostrarPedido(pedido) {
-  const tarjeta = document.createElement("article");
-  tarjeta.className = "producto";
+  const tarjeta = crearElemento("article", undefined, "producto");
 
-  const titulo = document.createElement("h3");
-  titulo.textContent =
-    "🛍️ Pedido " + (pedido.codigo_pedido || pedido.id);
+  const titulo = crearElemento(
+    "h3",
+    "🛍️ Pedido " + (pedido.codigo_pedido || pedido.id)
+  );
 
-  const fecha = document.createElement("p");
-  fecha.textContent = "Fecha: " + fechaPedido(pedido.created_at);
+  const fecha = crearElemento(
+    "p",
+    "Fecha: " + fechaPedido(pedido.created_at)
+  );
 
-  const cliente = document.createElement("h4");
-  cliente.textContent = "👤 Datos del cliente";
+  const cliente = crearElemento("h4", "👤 Datos del cliente");
 
-  const nombre = document.createElement("p");
-  nombre.textContent =
-    "Nombre: " + (pedido.cliente_nombre || "No informado");
+  const nombre = crearElemento(
+    "p",
+    "Nombre: " + (pedido.cliente_nombre || "No informado")
+  );
 
-  const telefono = document.createElement("p");
-  telefono.textContent =
-    "Teléfono: " + (pedido.cliente_telefono || "No informado");
+  const telefono = crearElemento(
+    "p",
+    "Teléfono: " + (pedido.cliente_telefono || "No informado")
+  );
 
-  const email = document.createElement("p");
-  email.textContent =
-    "Correo: " + (pedido.cliente_email || "No informado");
+  const email = crearElemento(
+    "p",
+    "Correo: " + (pedido.cliente_email || "No informado")
+  );
 
-  const productosTitulo = document.createElement("h4");
-  productosTitulo.textContent = "🛍️ Productos";
-
+  const productosTitulo = crearElemento("h4", "🛍️ Productos");
   const productos = document.createElement("div");
 
   if (Array.isArray(pedido.productos)) {
     pedido.productos.forEach(item => {
-      const linea = document.createElement("p");
-
-      linea.textContent =
+      const linea = crearElemento(
+        "p",
         obtenerNombreItem(item) +
         " × " + obtenerCantidadItem(item) +
         " — " + formatoPrecioPedido(
           item.subtotal ??
-          (obtenerPrecioItem(item) * obtenerCantidadItem(item))
-        );
+          obtenerPrecioItem(item) * obtenerCantidadItem(item)
+        )
+      );
 
       productos.appendChild(linea);
     });
   } else {
-    productos.textContent = "No hay detalle de productos disponible.";
+    productos.textContent =
+      "No hay detalle de productos disponible.";
   }
 
-  const subtotal = document.createElement("p");
-  subtotal.textContent = "Subtotal: " + formatoPrecioPedido(pedido.subtotal);
+  const subtotal = crearElemento(
+    "p",
+    "Subtotal: " + formatoPrecioPedido(pedido.subtotal)
+  );
 
-  const descuento = document.createElement("p");
-  descuento.textContent = "Descuento: " + formatoPrecioPedido(pedido.descuento);
+  const descuento = crearElemento(
+    "p",
+    "Descuento: " + formatoPrecioPedido(pedido.descuento)
+  );
 
-  const total = document.createElement("h3");
-  total.textContent = "Total: " + formatoPrecioPedido(pedido.total);
+  const total = crearElemento(
+    "h3",
+    "Total: " + formatoPrecioPedido(pedido.total)
+  );
 
-  const entregaTitulo = document.createElement("h4");
-  entregaTitulo.textContent = "🚚 Entrega";
+  const entregaTitulo = crearElemento("h4", "🚚 Entrega");
 
-  const modalidad = document.createElement("p");
-  modalidad.textContent =
-    "Modalidad: " + (pedido.modalidad_entrega || "No informada");
+  const modalidad = crearElemento(
+    "p",
+    "Modalidad: " + (pedido.modalidad_entrega || "No informada")
+  );
 
   const datosEntrega = document.createElement("pre");
+
   datosEntrega.style.whiteSpace = "pre-wrap";
-  datosEntrega.textContent =
-    JSON.stringify(pedido.datos_entrega || {}, null, 2);
+  datosEntrega.textContent = JSON.stringify(
+    pedido.datos_entrega || {},
+    null,
+    2
+  );
 
-  const pago = document.createElement("p");
-  pago.textContent =
-    "Método de pago: " + (pedido.metodo_pago || "No informado");
+  const pago = crearElemento(
+    "p",
+    "Método de pago: " + (pedido.metodo_pago || "No informado")
+  );
 
-  const notas = document.createElement("p");
-  notas.textContent = "Notas: " + (pedido.notas || "Sin notas");
+  const notas = crearElemento(
+    "p",
+    "Notas: " + (pedido.notas || "Sin notas")
+  );
 
-  const estadoTitulo = document.createElement("h4");
-  estadoTitulo.textContent = "📦 Estado del pedido";
+  const estadoTitulo = crearElemento("h4", "📦 Estado del pedido");
 
   const selectorEstado = document.createElement("select");
 
   ESTADOS_PEDIDO.forEach(estado => {
-    const opcion = document.createElement("option");
+    const opcion = crearElemento(
+      "option",
+      estado.charAt(0).toUpperCase() + estado.slice(1)
+    );
+
     opcion.value = estado;
-    opcion.textContent =
-      estado.charAt(0).toUpperCase() + estado.slice(1);
+
     selectorEstado.appendChild(opcion);
   });
 
@@ -1338,30 +1636,19 @@ function mostrarPedido(pedido) {
     ? pedido.estado
     : "pendiente";
 
-  const guardarEstado = document.createElement("button");
-  guardarEstado.type = "button";
-  guardarEstado.className = "button";
-  guardarEstado.textContent = "Guardar estado";
-
-  guardarEstado.addEventListener("click", async () => {
-    await actualizarEstadoPedido(
+  const guardarEstado = crearBoton(
+    "Guardar estado",
+    () => actualizarEstadoPedido(
       pedido,
       selectorEstado.value,
       guardarEstado
-    );
-  });
+    )
+  );
 
-  // BOTÓN EDITAR PEDIDO
-  // Declarado una sola vez y agregado a la tarjeta.
-
-  const botonEditar = document.createElement("button");
-  botonEditar.type = "button";
-  botonEditar.className = "button";
-  botonEditar.textContent = "✏️ Editar pedido";
-
-  botonEditar.addEventListener("click", () => {
-    editarPedido(pedido);
-  });
+  const botonEditar = crearBoton(
+    "✏️ Editar pedido",
+    () => editarPedido(pedido)
+  );
 
   tarjeta.append(
     titulo,
@@ -1389,35 +1676,112 @@ function mostrarPedido(pedido) {
   listaPedidos.appendChild(tarjeta);
 }
 
+// ==============================================
+// 26. ACTUALIZAR ESTADO DEL PEDIDO
+// ==============================================
 
-// ======================================
-// EDITOR VISUAL DE PEDIDOS BONIPUFF
-// ======================================
+async function actualizarEstadoPedido(
+  pedido,
+  nuevoEstado,
+  boton
+) {
+  if (!ESTADOS_PEDIDO.includes(nuevoEstado)) {
+    alert("Estado no válido.");
+    return;
+  }
 
-let pedidoEnEdicion = null;
-let productosEditables = [];
+  if (!(await verificarSesion())) {
+    alert("Sesión no autorizada.");
+    return;
+  }
 
-// Crear elemento de forma segura
+  if (boton) {
+    boton.disabled = true;
+    boton.textContent = "Guardando...";
+  }
+
+  try {
+    const { data, error } = await db
+      .from("pedidos")
+      .update({
+        estado: nuevoEstado
+      })
+      .eq("id", pedido.id)
+      .select("id");
+
+    if (error) throw error;
+
+    if (!data || !data.length) {
+      throw new Error("No se confirmó la actualización.");
+    }
+
+    alert("¡Estado del pedido actualizado! 💗");
+
+    await cargarPedidos();
+
+  } catch (error) {
+    alert("No se pudo actualizar: " + error.message);
+
+    if (boton) {
+      boton.disabled = false;
+      boton.textContent = "Guardar estado";
+    }
+  }
+}
+
+// ==============================================
+// 27. ACTUALIZAR PEDIDOS MANUALMENTE
+// ==============================================
+
+if (botonActualizarPedidos) {
+  botonActualizarPedidos.addEventListener("click", async () => {
+    if (!(await verificarSesion())) {
+      alert("Sesión no autorizada.");
+      return;
+    }
+
+    botonActualizarPedidos.disabled = true;
+    botonActualizarPedidos.textContent = "Actualizando...";
+
+    try {
+      await cargarPedidos();
+
+    } finally {
+      botonActualizarPedidos.disabled = false;
+      botonActualizarPedidos.textContent = "Actualizar pedidos";
+    }
+  });
+}
+
+// ==============================================
+// 28. EDITOR DE PEDIDOS
+// ==============================================
+
 function crearCampoPedido(label, valor, tipo = "text") {
   const contenedor = document.createElement("label");
+
   contenedor.style.display = "block";
   contenedor.style.marginBottom = "12px";
 
-  const titulo = document.createElement("span");
-  titulo.textContent = label;
+  const titulo = crearElemento("span", label);
+
   titulo.style.display = "block";
   titulo.style.fontWeight = "600";
   titulo.style.marginBottom = "5px";
 
   const campo = document.createElement("input");
+
   campo.type = tipo;
   campo.value = valor ?? "";
-  campo.style.width = "100%";
-  campo.style.boxSizing = "border-box";
-  campo.style.padding = "12px";
-  campo.style.border = "1px solid #e5c8d8";
-  campo.style.borderRadius = "10px";
-  campo.style.fontSize = "16px";
+
+  Object.assign(campo.style, {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "12px",
+    border: "1px solid #e5c8d8",
+    borderRadius: "10px",
+    fontSize: "16px"
+  });
 
   contenedor.append(titulo, campo);
   contenedor.campo = campo;
@@ -1425,44 +1789,52 @@ function crearCampoPedido(label, valor, tipo = "text") {
   return contenedor;
 }
 
-// Crear botón del editor
 function botonEditor(texto, accion, color = "#9874bd") {
   const boton = document.createElement("button");
+
   boton.type = "button";
   boton.textContent = texto;
-  boton.style.background = color;
-  boton.style.color = "#fff";
-  boton.style.border = "none";
-  boton.style.padding = "11px 14px";
-  boton.style.borderRadius = "10px";
-  boton.style.fontSize = "14px";
-  boton.style.cursor = "pointer";
+
+  Object.assign(boton.style, {
+    background: color,
+    color: "#fff",
+    border: "none",
+    padding: "11px 14px",
+    borderRadius: "10px",
+    fontSize: "14px",
+    cursor: "pointer"
+  });
+
   boton.addEventListener("click", accion);
 
   return boton;
 }
 
-// Crear campo de texto multilínea
 function crearAreaPedido(label, valor) {
   const contenedor = document.createElement("label");
+
   contenedor.style.display = "block";
   contenedor.style.marginBottom = "12px";
 
-  const titulo = document.createElement("span");
-  titulo.textContent = label;
+  const titulo = crearElemento("span", label);
+
   titulo.style.display = "block";
   titulo.style.fontWeight = "600";
   titulo.style.marginBottom = "5px";
 
   const campo = document.createElement("textarea");
+
   campo.value = valor ?? "";
   campo.rows = 3;
-  campo.style.width = "100%";
-  campo.style.boxSizing = "border-box";
-  campo.style.padding = "12px";
-  campo.style.border = "1px solid #e5c8d8";
-  campo.style.borderRadius = "10px";
-  campo.style.fontSize = "15px";
+
+  Object.assign(campo.style, {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "12px",
+    border: "1px solid #e5c8d8",
+    borderRadius: "10px",
+    fontSize: "15px"
+  });
 
   contenedor.append(titulo, campo);
   contenedor.campo = campo;
@@ -1470,20 +1842,28 @@ function crearAreaPedido(label, valor) {
   return contenedor;
 }
 
-// Crear editor
+// ==============================================
+// 29. EDITAR PEDIDO COMPLETO
+// ==============================================
+
 async function editarPedido(pedido) {
   if (!(await verificarSesion())) {
     alert("Sesión no autorizada.");
     return;
   }
 
+  // Evitar editores duplicados.
+
+  document.getElementById("bonipuff-editor-pedido")?.remove();
+
   pedidoEnEdicion = pedido;
 
-  productosEditables = Array.isArray(pedido.productos)
+  let productosEditables = Array.isArray(pedido.productos)
     ? pedido.productos.map(item => ({ ...item }))
     : [];
 
   const fondo = document.createElement("div");
+
   fondo.id = "bonipuff-editor-pedido";
 
   Object.assign(fondo.style, {
@@ -1512,37 +1892,47 @@ async function editarPedido(pedido) {
 
   fondo.appendChild(panel);
 
+  let editorCerrado = false;
+
   function cerrarEditor() {
+    if (editorCerrado) return;
+
+    editorCerrado = true;
     fondo.remove();
     pedidoEnEdicion = null;
-    productosEditables = [];
   }
 
-  const encabezado = document.createElement("h2");
-  encabezado.textContent =
+  const encabezado = crearElemento(
+    "h2",
     "✏️ Editar pedido " +
-    (pedido.codigo_pedido || pedido.id);
+    (pedido.codigo_pedido || pedido.id)
+  );
 
   encabezado.style.marginTop = "0";
 
-  const cerrar = botonEditor("✕ Cerrar", cerrarEditor, "#777");
+  const cerrar = botonEditor(
+    "✕ Cerrar",
+    cerrarEditor,
+    "#777"
+  );
 
   const encabezadoFila = document.createElement("div");
-  encabezadoFila.style.display = "flex";
-  encabezadoFila.style.justifyContent = "space-between";
-  encabezadoFila.style.alignItems = "center";
-  encabezadoFila.style.gap = "10px";
+
+  Object.assign(encabezadoFila.style, {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "10px"
+  });
 
   encabezadoFila.append(encabezado, cerrar);
   panel.appendChild(encabezadoFila);
 
-  // ----------------------------------
-  // DATOS DEL CLIENTE
-  // ----------------------------------
+  // DATOS CLIENTE
 
-  const tituloCliente = document.createElement("h3");
-  tituloCliente.textContent = "👤 Datos del cliente";
-  panel.appendChild(tituloCliente);
+  panel.appendChild(
+    crearElemento("h3", "👤 Datos del cliente")
+  );
 
   const campoNombre = crearCampoPedido(
     "Nombre",
@@ -1565,13 +1955,11 @@ async function editarPedido(pedido) {
     campoEmail
   );
 
-  // ----------------------------------
-  // AGREGAR PRODUCTOS DEL CATÁLOGO
-  // ----------------------------------
+  // CATÁLOGO
 
-  const tituloCatalogo = document.createElement("h3");
-  tituloCatalogo.textContent = "🛍️ Agregar desde el catálogo";
-  panel.appendChild(tituloCatalogo);
+  panel.appendChild(
+    crearElemento("h3", "🛍️ Agregar desde el catálogo")
+  );
 
   const selectorProducto = document.createElement("select");
 
@@ -1584,22 +1972,30 @@ async function editarPedido(pedido) {
     marginBottom: "10px"
   });
 
-  const opcionInicial = document.createElement("option");
-  opcionInicial.value = "";
-  opcionInicial.textContent = "Selecciona un producto...";
-  selectorProducto.appendChild(opcionInicial);
+  const inicial = crearElemento(
+    "option",
+    "Selecciona un producto..."
+  );
+
+  inicial.value = "";
+
+  selectorProducto.appendChild(inicial);
 
   productosAdmin
     .filter(producto => producto.activo)
     .forEach(producto => {
-      const opcion = document.createElement("option");
-      opcion.value = String(producto.id);
-      opcion.textContent =
+      const opcion = crearElemento(
+        "option",
         producto.nombre + " — " +
-        formatoPrecioPedido(producto.precio);
+        formatoPrecioPedido(producto.precio)
+      );
+
+      opcion.value = String(producto.id);
 
       selectorProducto.appendChild(opcion);
     });
+
+  const lista = document.createElement("div");
 
   const botonAgregarCatalogo = botonEditor(
     "＋ Agregar producto del catálogo",
@@ -1613,28 +2009,39 @@ async function editarPedido(pedido) {
         return;
       }
 
-      productosEditables.push({
-        nombre: producto.nombre,
-        cantidad: 1,
-        precio: Number(producto.precio),
-        subtotal: Number(producto.precio),
-        producto_id: producto.id
-      });
+      const existente = productosEditables.find(
+        item =>
+          String(item.producto_id) === String(producto.id)
+      );
+
+      if (existente) {
+        establecerCantidadItem(
+          existente,
+          obtenerCantidadItem(existente) + 1
+        );
+      } else {
+        productosEditables.push({
+          nombre: producto.nombre,
+          cantidad: 1,
+          precio: Number(producto.precio),
+          subtotal: Number(producto.precio),
+          producto_id: producto.id
+        });
+      }
 
       selectorProducto.value = "";
+
       mostrarLineasProductos();
     }
   );
 
   panel.append(selectorProducto, botonAgregarCatalogo);
 
-  // ----------------------------------
-  // AGREGAR PRODUCTO MANUAL
-  // ----------------------------------
+  // PRODUCTO MANUAL
 
-  const tituloManual = document.createElement("h3");
-  tituloManual.textContent = "✍️ Agregar producto manual";
-  panel.appendChild(tituloManual);
+  panel.appendChild(
+    crearElemento("h3", "✍️ Agregar producto manual")
+  );
 
   const manualNombre = crearCampoPedido(
     "Nombre del producto",
@@ -1662,10 +2069,8 @@ async function editarPedido(pedido) {
 
       if (
         !nombre ||
-        !Number.isSafeInteger(precio) ||
-        precio < 0 ||
-        !Number.isSafeInteger(cantidad) ||
-        cantidad < 1
+        !validarEntero(precio) ||
+        !validarEntero(cantidad, 1)
       ) {
         alert("Revisa el nombre, precio y cantidad.");
         return;
@@ -1694,20 +2099,15 @@ async function editarPedido(pedido) {
     botonAgregarManual
   );
 
-  // ----------------------------------
-  // LISTA DE PRODUCTOS
-  // ----------------------------------
+  // DETALLE
 
-  const tituloDetalle = document.createElement("h3");
-  tituloDetalle.textContent = "📦 Detalle del pedido";
-  panel.appendChild(tituloDetalle);
+  panel.appendChild(
+    crearElemento("h3", "📦 Detalle del pedido")
+  );
 
-  const lista = document.createElement("div");
   panel.appendChild(lista);
 
-  // ----------------------------------
-  // TOTALES
-  // ----------------------------------
+  // DESCUENTO Y TOTALES
 
   const campoDescuento = crearCampoPedido(
     "Descuento en CLP",
@@ -1725,9 +2125,9 @@ async function editarPedido(pedido) {
     border: "1px solid #f0d5e2"
   });
 
-  const subtotalTexto = document.createElement("p");
-  const descuentoTexto = document.createElement("p");
-  const totalTexto = document.createElement("h2");
+  const subtotalTexto = crearElemento("p", "");
+  const descuentoTexto = crearElemento("p", "");
+  const totalTexto = crearElemento("h2", "");
 
   resumen.append(
     subtotalTexto,
@@ -1749,7 +2149,9 @@ async function editarPedido(pedido) {
 
   function actualizarResumen() {
     const subtotal = calcularSubtotal();
-    const descuento = Number(campoDescuento.campo.value || 0);
+    const descuento = Number(
+      campoDescuento.campo.value || 0
+    );
 
     subtotalTexto.textContent =
       "Subtotal: " + formatoPrecioPedido(subtotal);
@@ -1769,19 +2171,18 @@ async function editarPedido(pedido) {
     actualizarResumen
   );
 
-  // ----------------------------------
-  // MOSTRAR Y EDITAR PRODUCTOS
-  // ----------------------------------
+  // MOSTRAR PRODUCTOS EDITABLES
 
   function mostrarLineasProductos() {
     lista.replaceChildren();
 
     if (!productosEditables.length) {
-      const vacio = document.createElement("p");
-      vacio.textContent =
-        "Todavía no hay productos en este pedido.";
-
-      lista.appendChild(vacio);
+      lista.appendChild(
+        crearElemento(
+          "p",
+          "Todavía no hay productos en este pedido."
+        )
+      );
     }
 
     productosEditables.forEach((item, indice) => {
@@ -1801,14 +2202,7 @@ async function editarPedido(pedido) {
       );
 
       nombre.campo.addEventListener("input", () => {
-        const valor = nombre.campo.value;
-
-        if ("nombre" in item) item.nombre = valor;
-        else if ("name" in item) item.name = valor;
-        else if ("producto" in item) item.producto = valor;
-        else item.nombre = valor;
-
-        actualizarResumen();
+        item.nombre = nombre.campo.value;
       });
 
       const precio = crearCampoPedido(
@@ -1817,14 +2211,25 @@ async function editarPedido(pedido) {
         "number"
       );
 
+      const importe = crearElemento("p", "");
+
+      function actualizarImporte() {
+        const total =
+          obtenerPrecioItem(item) *
+          obtenerCantidadItem(item);
+
+        importe.textContent =
+          "Importe: " + formatoPrecioPedido(total);
+      }
+
       precio.campo.addEventListener("input", () => {
         establecerPrecioItem(
           item,
           Number(precio.campo.value)
         );
 
-        actualizarResumen();
         actualizarImporte();
+        actualizarResumen();
       });
 
       const cantidad = document.createElement("div");
@@ -1836,51 +2241,43 @@ async function editarPedido(pedido) {
         margin: "12px 0"
       });
 
+      const cantidadValor = crearElemento(
+        "strong",
+        String(obtenerCantidadItem(item))
+      );
+
       const botonMenos = botonEditor("−", () => {
         const nueva = obtenerCantidadItem(item) - 1;
 
         if (nueva < 1) return;
 
         establecerCantidadItem(item, nueva);
-        cantidadValor.textContent = nueva;
+
+        cantidadValor.textContent = String(nueva);
+
         actualizarImporte();
         actualizarResumen();
       });
-
-      const cantidadValor = document.createElement("strong");
-      cantidadValor.textContent = obtenerCantidadItem(item);
 
       const botonMas = botonEditor("＋", () => {
         const nueva = obtenerCantidadItem(item) + 1;
 
-        if (!Number.isSafeInteger(nueva)) return;
+        if (!validarEntero(nueva, 1)) return;
 
         establecerCantidadItem(item, nueva);
-        cantidadValor.textContent = nueva;
+
+        cantidadValor.textContent = String(nueva);
+
         actualizarImporte();
         actualizarResumen();
       });
 
-      const etiquetaCantidad = document.createElement("span");
-      etiquetaCantidad.textContent = "Cantidad:";
-
       cantidad.append(
-        etiquetaCantidad,
+        crearElemento("span", "Cantidad:"),
         botonMenos,
         cantidadValor,
         botonMas
       );
-
-      const importe = document.createElement("p");
-
-      function actualizarImporte() {
-        importe.textContent =
-          "Importe: " +
-          formatoPrecioPedido(
-            obtenerPrecioItem(item) *
-            obtenerCantidadItem(item)
-          );
-      }
 
       actualizarImporte();
 
@@ -1909,13 +2306,11 @@ async function editarPedido(pedido) {
 
   mostrarLineasProductos();
 
-  // ----------------------------------
   // ENTREGA Y PAGO
-  // ----------------------------------
 
-  const tituloEntrega = document.createElement("h3");
-  tituloEntrega.textContent = "🚚 Entrega y pago";
-  panel.appendChild(tituloEntrega);
+  panel.appendChild(
+    crearElemento("h3", "🚚 Entrega y pago")
+  );
 
   const campoModalidad = crearCampoPedido(
     "Modalidad de entrega",
@@ -1944,14 +2339,11 @@ async function editarPedido(pedido) {
     campoNotas
   );
 
-  // ----------------------------------
-  // GUARDAR PEDIDO
-  // ----------------------------------
+  // GUARDAR
 
   const botonGuardar = botonEditor(
     "💗 Guardar cambios del pedido",
-    guardarCambios,
-    "#9874bd"
+    guardarCambios
   );
 
   botonGuardar.style.width = "100%";
@@ -1972,11 +2364,13 @@ async function editarPedido(pedido) {
 
   panel.appendChild(botonCancelar);
 
+  fondo.addEventListener("click", event => {
+    if (event.target === fondo) cerrarEditor();
+  });
+
   document.body.appendChild(fondo);
 
-  // ----------------------------------
   // GUARDAR EN SUPABASE
-  // ----------------------------------
 
   async function guardarCambios() {
     if (!(await verificarSesion())) {
@@ -1998,47 +2392,54 @@ async function editarPedido(pedido) {
       return;
     }
 
-    const productos = productosEditables.map(item => {
-      const copia = { ...item };
+    let productos;
 
-      const nombre = obtenerNombreItem(copia).trim();
-      const cantidad = obtenerCantidadItem(copia);
-      const precio = obtenerPrecioItem(copia);
+    try {
+      productos = productosEditables.map(item => {
+        const copia = { ...item };
 
-      if (!nombre) {
-        throw new Error("Hay un producto sin nombre.");
-      }
+        const nombre = obtenerNombreItem(copia).trim();
+        const cantidad = obtenerCantidadItem(copia);
+        const precio = obtenerPrecioItem(copia);
 
-      if (
-        !Number.isSafeInteger(cantidad) ||
-        cantidad < 1 ||
-        !Number.isSafeInteger(precio) ||
-        precio < 0
-      ) {
-        throw new Error(
-          "Revisa los precios y cantidades de los productos."
-        );
-      }
+        if (!nombre) {
+          throw new Error("Hay un producto sin nombre.");
+        }
 
-      establecerCantidadItem(copia, cantidad);
-      establecerPrecioItem(copia, precio);
+        if (
+          !validarEntero(cantidad, 1) ||
+          !validarEntero(precio)
+        ) {
+          throw new Error(
+            "Revisa los precios y cantidades."
+          );
+        }
 
-      copia.subtotal = cantidad * precio;
+        establecerCantidadItem(copia, cantidad);
+        establecerPrecioItem(copia, precio);
 
-      return copia;
-    });
+        copia.subtotal = cantidad * precio;
+
+        return copia;
+      });
+
+    } catch (error) {
+      alert(error.message);
+      return;
+    }
 
     const subtotal = productos.reduce(
       (suma, item) => suma + item.subtotal,
       0
     );
 
-    const descuento = Number(campoDescuento.campo.value);
+    const descuento = Number(
+      campoDescuento.campo.value
+    );
 
     if (
       !Number.isSafeInteger(subtotal) ||
-      !Number.isSafeInteger(descuento) ||
-      descuento < 0 ||
+      !validarEntero(descuento) ||
       descuento > subtotal
     ) {
       alert("El descuento o subtotal no son válidos.");
@@ -2061,6 +2462,7 @@ async function editarPedido(pedido) {
       ) {
         throw new Error("Debe ser un objeto JSON.");
       }
+
     } catch (error) {
       alert("Revisa los datos de entrega: " + error.message);
       return;
@@ -2104,7 +2506,7 @@ async function editarPedido(pedido) {
 
       if (error) throw error;
 
-      if (!data || data.length === 0) {
+      if (!data || !data.length) {
         throw new Error(
           "No se confirmó la actualización. Revisa los permisos."
         );
@@ -2113,10 +2515,11 @@ async function editarPedido(pedido) {
       alert("¡Pedido actualizado correctamente! 💗");
 
       cerrarEditor();
+
       await cargarPedidos();
 
     } catch (error) {
-      console.error("Error al guardar pedido:", error);
+      console.error("Error guardando pedido:", error);
 
       alert("No se pudo guardar: " + error.message);
 
@@ -2127,96 +2530,9 @@ async function editarPedido(pedido) {
   }
 }
 
-// ======================================
-// ACTUALIZAR ESTADO DEL PEDIDO
-// ======================================
-
-async function actualizarEstadoPedido(
-  pedido,
-  nuevoEstado,
-  boton
-) {
-  if (!ESTADOS_PEDIDO.includes(nuevoEstado)) {
-    alert("Estado de pedido no válido.");
-    return;
-  }
-
-  if (!(await verificarSesion())) {
-    alert("Tu sesión no está autorizada.");
-    return;
-  }
-
-  boton.disabled = true;
-  boton.textContent = "Guardando...";
-
-  try {
-    const { data, error } = await db
-      .from("pedidos")
-      .update({ estado: nuevoEstado })
-      .eq("id", pedido.id)
-      .select("id");
-
-    if (error) throw error;
-
-    if (!data || data.length === 0) {
-      throw new Error("No se confirmó la actualización.");
-    }
-
-    alert("¡Estado del pedido actualizado! 💗");
-
-    await cargarPedidos();
-
-  } catch (error) {
-    console.error("Error al actualizar pedido:", error);
-
-    alert("No se pudo actualizar: " + error.message);
-
-    boton.disabled = false;
-    boton.textContent = "Guardar estado";
-  }
-}
-
-// ======================================
-// ACTUALIZAR PEDIDOS MANUALMENTE
-// ======================================
-
-if (botonActualizarPedidos) {
-  botonActualizarPedidos.addEventListener("click", async () => {
-    if (!(await verificarSesion())) {
-      alert("Sesión no autorizada.");
-      return;
-    }
-
-    botonActualizarPedidos.disabled = true;
-
-    try {
-      await cargarPedidos();
-    } finally {
-      botonActualizarPedidos.disabled = false;
-    }
-  });
-}
-
-// ======================================
-// CONTROL DE SESIÓN
-// ======================================
-
-db.auth.onAuthStateChange((event) => {
-  if (event === "SIGNED_OUT") {
-    loginPanel.hidden = false;
-    adminPanel.hidden = true;
-  }
-});
-
-// ======================================
-// INICIAR ADMINISTRACIÓN
-// ======================================
-
-verificarAdministrador();
-
-// ======================================
-// DASHBOARD BONIPUFF
-// ======================================
+// ==============================================
+// 30. DASHBOARD BONIPUFF
+// ==============================================
 
 function actualizarDashboard() {
   const activos = productosAdmin.filter(
@@ -2242,29 +2558,51 @@ function actualizarDashboard() {
   );
 
   const ventasEntregadas = entregados.reduce(
-    (total, pedido) => total + Number(pedido.total || 0),
+    (total, pedido) =>
+      total + Number(pedido.total || 0),
     0
   );
 
-  document.getElementById("dash-products").textContent =
-    activos.length;
+  const actualizar = (id, valor) => {
+    const elemento = $(id);
 
-  document.getElementById("dash-stock").textContent =
-    stockBajo.length;
+    if (elemento) elemento.textContent = valor;
+  };
 
-  document.getElementById("dash-pending").textContent =
-    pendientes.length;
+  actualizar("dash-products", activos.length);
+  actualizar("dash-stock", stockBajo.length);
+  actualizar("dash-pending", pendientes.length);
+  actualizar("dash-preparing", preparacion.length);
+  actualizar("dash-delivered", entregados.length);
 
-  document.getElementById("dash-preparing").textContent =
-    preparacion.length;
+  actualizar(
+    "dash-sales",
+    formatoPrecioPedido(ventasEntregadas)
+  );
 
-  document.getElementById("dash-delivered").textContent =
-    entregados.length;
-
-  document.getElementById("dash-sales").textContent =
-    formatoPrecioPedido(ventasEntregadas);
-
-  document.getElementById("dash-updated").textContent =
+  actualizar(
+    "dash-updated",
     "Actualizado: " +
-    new Date().toLocaleString("es-CL");
+    new Date().toLocaleString("es-CL")
+  );
 }
+
+// ==============================================
+// 31. INICIAR ADMINISTRACIÓN
+// ==============================================
+
+verificarAdministrador().catch(error => {
+  console.error("Error iniciando administración:", error);
+
+  if (loginPanel) loginPanel.hidden = false;
+  if (adminPanel) adminPanel.hidden = true;
+
+  mensaje(
+    loginMessage,
+    "No se pudo iniciar el panel. Recarga la página."
+  );
+});
+
+// ==============================================
+// FIN DE BONIPUFF ADMINISTRACIÓN
+// ==============================================
